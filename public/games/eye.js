@@ -63,7 +63,7 @@ export function mount(stage, api) {
   c.width = W; c.height = H;
   c.style.cssText = 'display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;outline-offset:-3px';
   c.tabIndex = 0; c.setAttribute('role','application');
-  c.setAttribute('aria-label','二階から目薬。指で瓶を左右に動かし、離すと一滴落ちます。キーボードでは左右キーとスペース。');
+  c.setAttribute('aria-label','二階から目薬。マウスを左右に動かし、クリックで一滴落とします。タッチやペンでは左右に動かして離します。キーボードでは左右キーとスペース。');
   const status = document.createElement('div');
   status.style.cssText = 'position:absolute;inset:8px 8px auto;display:flex;align-items:center;justify-content:space-between;gap:5px;pointer-events:none;color:#faf0d2;font:700 12px/1.2 system-ui,sans-serif';
   const pill = () => {
@@ -203,12 +203,23 @@ export function mount(stage, api) {
     }
     paint();frame=requestAnimationFrame(tick);
   }
-  function pointerAim(e) {const a=c.getBoundingClientRect();if(a.width)aim=clamp((e.clientX-a.left)/a.width*W,10,W-10);}
+  function pointerAim(e) {
+    const bounds = c.getBoundingClientRect();
+    if (bounds.width) aim = clamp((e.clientX - bounds.left) * W / bounds.width, 10, W - 10);
+  }
   function down(e) {
     if(!active||phase!=='aim'||pointer!==null||e.button!==0)return;
     e.preventDefault();c.focus({preventScroll:true});pointer=e.pointerId;pointerAim(e);c.setPointerCapture(e.pointerId);
   }
-  function move(e) {if(pointer===e.pointerId){e.preventDefault();pointerAim(e);}}
+  function move(e) {
+    if (!active) return;
+    if (pointer === e.pointerId) {
+      e.preventDefault();
+      pointerAim(e);
+    } else if (pointer === null && e.pointerType === 'mouse' && e.buttons === 0) {
+      pointerAim(e);
+    }
+  }
   function up(e) {if(pointer===e.pointerId){e.preventDefault();pointerAim(e);pointer=null;drop();}}
   function cancel(e) {if(pointer===e.pointerId)pointer=null;}
   function keyDown(e){
@@ -219,12 +230,12 @@ export function mount(stage, api) {
   }
   function keyUp(e){if(keys.delete(e.code))e.preventDefault();}
   function clearKeys(){keys.clear();}
-  c.addEventListener('pointerdown',down);c.addEventListener('pointermove',move);c.addEventListener('pointerup',up);
+  c.addEventListener('pointerenter',move);c.addEventListener('pointerdown',down);c.addEventListener('pointermove',move);c.addEventListener('pointerup',up);
   c.addEventListener('pointercancel',cancel);c.addEventListener('lostpointercapture',cancel);
   c.addEventListener('keydown',keyDown);c.addEventListener('keyup',keyUp);c.addEventListener('blur',clearKeys);
   updateHud();paint();frame=requestAnimationFrame(tick);
   return () => {
-    active=false;cancelAnimationFrame(frame);keys.clear();c.removeEventListener('pointerdown',down);c.removeEventListener('pointermove',move);
+    active=false;cancelAnimationFrame(frame);keys.clear();c.removeEventListener('pointerenter',move);c.removeEventListener('pointerdown',down);c.removeEventListener('pointermove',move);
     c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',cancel);c.removeEventListener('lostpointercapture',cancel);
     c.removeEventListener('keydown',keyDown);c.removeEventListener('keyup',keyUp);c.removeEventListener('blur',clearKeys);
     wrap.remove();
