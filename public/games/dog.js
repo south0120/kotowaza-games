@@ -1,3 +1,5 @@
+import { gameText, gameResult, counted } from '../intl/play-a.js';
+
 const duration = 45;
 const lanes = [-1,0,1];
 const luckValue = 350;
@@ -46,10 +48,11 @@ function chooseDanger(wave,lane){
 }
 
 export function mount(stage,api){
+  const tr = gameText(api.lang);
   const canvas=document.createElement('canvas');
   canvas.style.cssText='width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated;';
   canvas.tabIndex=0;
-  canvas.setAttribute('aria-label','商店街ラン。画面の左右をタップかスワイプ、または矢印キーで移動。転がり込む棒を避けよう。');
+  canvas.setAttribute('aria-label',tr("商店街ラン。画面の左右をタップかスワイプ、または矢印キーで移動。転がり込む棒を避けよう。", "Dodge the rolling sticks. Tap the left or right side, swipe, or press the arrow keys to change lanes.", "在商店街躲开滚来的木棒。轻点屏幕左右侧、左右滑动，或按左右方向键换道。"));
   stage.append(canvas);
   const ctx=canvas.getContext('2d'), course=makeCourse();
   const img=document.createElement('canvas');
@@ -224,9 +227,9 @@ export function mount(stage,api){
   }
   function hud(){
     rect(7,7,86,24,'#4c4047');rect(9,9,82,20,'#f7e5bf');
-    text('得点',15,20,9,'#71564b','left');text(String(score),87,20,14,'#3e363e','right');
+    text(tr("得点", "Score", "得分"),15,20,9,'#71564b','left');text(String(score),87,20,14,'#3e363e','right');
     rect(240,7,73,24,'#4c4047');rect(242,9,69,20,'#f7e5bf');
-    text('残り',248,20,9,'#71564b','left');text(Math.max(0,Math.ceil(duration-t))+'秒',306,20,12,'#3e363e','right');
+    text(tr("残り", "Time", "剩余"),248,20,9,'#71564b','left');text(Math.max(0,Math.ceil(duration-t))+tr("秒", "s", "秒"),306,20,12,'#3e363e','right');
     if(popup && t<popup.until){
       const x=160+popup.lane*79,y=ground-63-(t-popup.since)*11;
       text(popup.str,x+1,y+1,12,'#50434a');text(popup.str,x,y,12,popup.color);
@@ -268,7 +271,7 @@ export function mount(stage,api){
         api.tone?.(560+Math.min(chain,5)*50,.07);
       }else{
         hits++;chain=0;stumble=t+.56;
-        popup={lane,str:'ゴツン！',color:'#fff0cb',since:t,until:t+.60};
+        popup={lane,str:tr("ゴツン！", "Bonk!", "撞上了！"),color:'#fff0cb',since:t,until:t+.60};
         api.tone?.(125,.12);
       }
     }
@@ -279,7 +282,7 @@ export function mount(stage,api){
       fortune.received=true;score+=luckValue;
       const isTreat=fortune.kind==='treat';
       if(isTreat)treats++;else coins++;
-      popup={lane,str:(isTreat?'おすそわけ！':'小判発見！')+' +'+luckValue,color:'#ffe574',since:t,until:t+1.05};
+      popup={lane,str:(isTreat?tr("おすそわけ！", "Free treat!", "收到点心！"):tr("小判発見！", "Gold coin!", "捡到金币！"))+' +'+luckValue,color:'#ffe574',since:t,until:t+1.05};
       api.tone?.(isTreat?940:1120,.16);
     }
   }
@@ -289,7 +292,10 @@ export function mount(stage,api){
     if(!document.hidden){t=Math.min(duration,t+dt);update(dt);draw();}
     if(t>=duration){
       running=false;
-      api.end({score,detail:'回避 '+dodges+'回、衝突 '+hits+'回。金のおやつ'+treats+'個と小判'+coins+'枚を手に、商店街を走りきった！'});
+      api.end(gameResult(api.lang, score,
+        `回避 ${dodges}回、衝突 ${hits}回。金のおやつ${treats}個と小判${coins}枚を手に、商店街を走りきった！`,
+        `You dodged ${counted(dodges, 'stick')} and hit ${hits}. You found ${counted(treats, 'golden treat')} and ${counted(coins, 'coin')}.`,
+        `跑完商店街！成功躲避${dodges}次，碰撞${hits}次，获得${treats}份金色点心和${coins}枚金币。`));
     }else raf=requestAnimationFrame(tick);
   }
   draw();raf=requestAnimationFrame(tick);

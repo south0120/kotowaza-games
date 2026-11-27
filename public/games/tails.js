@@ -1,6 +1,9 @@
-const animals=['キツネ','タヌキ','ウサギ','ブタ','ネコ','シマリス'];
+import {playText} from '../intl/play-b.js';
+
+const animals=['fox','tanuki','rabbit','pig','cat','chipmunk'];
 const rounds=[[0,4,1],[2,5,3],[1,0,4],[3,1,2],[5,0,4],[4,3,5],[0,2,1],[2,3,4]];
 export function mount(stage, api) {
+  const t = playText('tails', api.lang);
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
   canvas.tabIndex = 0;
@@ -36,8 +39,8 @@ export function mount(stage, api) {
   function text(str,x,y,px,color,align='center') {
     g.fillStyle=color;g.font='bold '+px+'px system-ui, sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y);
   }
-  function finish(score,detail) {
-    if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),detail});
+  function finish(score,...values) {
+    if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),...t.result('result',...values)});
   }
   on(document,'visibilitychange',()=>{previous=null;});
   function tick(now) {
@@ -67,7 +70,7 @@ export function mount(stage, api) {
   function update(){
     if(chosen===null && time>=deadline)answer(-1);
     if(chosen===null || time<revealUntil)return;
-    if(++n===rounds.length){finish(score,'見つけた動物 '+correct+' / '+rounds.length+'匹。');return;}
+    if(++n===rounds.length){finish(score,correct,rounds.length);return;}
     chosen=null;deadline=time+6;
   }
   function tail(id){
@@ -133,14 +136,14 @@ export function mount(stage, api) {
     }
     for(let i=0;i<22;i++){const x=(i*67)%320,y=195+(i*11)%31;line([[x,y],[x+2,y-4],[x+3,y-1]],'#84956c',1);}
     box(9,9,60,22,'#263d47');text((n+1)+' / 8',39,20,12,'#fff1cb');
-    box(245,9,66,22,'#263d47');text(score+'点',278,20,12,'#fff1cb');
+    box(245,9,66,22,'#263d47');text(t('points',score),278,20,12,'#fff1cb');
     box(88,12,142,7,'#273e46');box(90,14,Math.max(0,138*(deadline-time)/6),3,'#edc774');
     box(0,230,320,90,'#e9debb');box(0,230,320,3,'#7c8b66');
-    text(chosen===null?'このしっぽ、だれの？':(chosen===rounds[n][0]?'正解！　':'正体は…　')+animals[rounds[n][0]],160,250,16,'#364b49');
+    text(chosen===null?t('prompt'):t(chosen===rounds[n][0]?'correct':'reveal',t(animals[rounds[n][0]])),160,250,16,'#364b49');
     choices().forEach((a,i)=>{
       const x=8+i*103,ok=chosen!==null&&a===rounds[n][0];
       box(x,271,97,38,'#6d715d');box(x,267,97,38,ok?'#83ad80':'#fff2ce');
-      text(animals[a],x+48,286,14,'#374a47');text(String(i+1),x+7,274,8,'#8c9074');
+      text(t(animals[a]),x+48,286,14,'#374a47');text(String(i+1),x+7,274,8,'#8c9074');
     });
   }
   on(canvas,'pointerdown',e=>{
@@ -149,6 +152,6 @@ export function mount(stage, api) {
     const i=Math.floor((x-8)/103);if(i>=0&&i<3&&x<=8+i*103+97)answer(choices()[i]);
   });
   on(window,'keydown',e=>{if(!e.repeat && /^[123]$/.test(e.key) && !e.altKey && !e.ctrlKey && !e.metaKey)answer(choices()[Number(e.key)-1]);});
-  return begin('草むらから出ているしっぽを見て、動物を三択で当てる。数字キー1から3でも回答。');
+  return begin(t('help'));
 }
 

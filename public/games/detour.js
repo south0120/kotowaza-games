@@ -1,7 +1,9 @@
+import {playText} from '../intl/play-b.js';
+
 const maps=[
-  {title:'和菓子屋へ',from:5,to:9,gate:[7,8],wait:8,roads:[[5,6,7,8,9],[6,1,2,3,8],[5,10,15,16,17,18,19,14,9],[10,11,6],[13,14],[3,4,9]]},
-  {title:'駅前食堂へ',from:10,to:14,gate:[11,12],wait:1,roads:[[10,11,12,13,14],[11,6,7,8,13],[10,15,16,17,18,19,14],[0,1,2,7],[2,3,4,9,14],[5,6]]},
-  {title:'山の郵便局へ',from:0,to:19,gate:[12,13],wait:6,roads:[[0,1,6,7,12,13,18,19],[1,2,3,4,9,14,19],[0,5,10,15,16,17,12],[2,7],[6,11,12],[8,13],[17,18]]}
+  {title:'sweetShop',from:5,to:9,gate:[7,8],wait:8,roads:[[5,6,7,8,9],[6,1,2,3,8],[5,10,15,16,17,18,19,14,9],[10,11,6],[13,14],[3,4,9]]},
+  {title:'diner',from:10,to:14,gate:[11,12],wait:1,roads:[[10,11,12,13,14],[11,6,7,8,13],[10,15,16,17,18,19,14],[0,1,2,7],[2,3,4,9,14],[5,6]]},
+  {title:'postOffice',from:0,to:19,gate:[12,13],wait:6,roads:[[0,1,6,7,12,13,18,19],[1,2,3,4,9,14,19],[0,5,10,15,16,17,12],[2,7],[6,11,12],[8,13],[17,18]]}
 ];
 const key=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
 const xy=id=>[35+(id%5)*62,77+Math.floor(id/5)*49];
@@ -18,6 +20,7 @@ function network(m) {
   return {links,best:best[m.to]};
 }
 export function mount(stage, api) {
+  const t = playText('detour', api.lang);
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
   canvas.tabIndex = 0;
@@ -53,8 +56,8 @@ export function mount(stage, api) {
   function text(str,x,y,px,color,align='center') {
     g.fillStyle=color;g.font='bold '+px+'px system-ui, sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y);
   }
-  function finish(score,detail) {
-    if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),detail});
+  function finish(score,...values) {
+    if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),...t.result('result',...values)});
   }
   on(document,'visibilitychange',()=>{previous=null;});
   function tick(now) {
@@ -89,7 +92,7 @@ export function mount(stage, api) {
   }
   function update(){
     if(!finished||time<until)return;
-    if(++n===maps.length){finish(total,'三件の配達のうち、最短ルートは '+perfect+'件。');return;}
+    if(++n===maps.length){finish(total,perfect);return;}
     map=maps[n];graph=network(map);route=[map.from];minutes=0;finished=false;
   }
   function nearest(pt){
@@ -133,19 +136,19 @@ export function mount(stage, api) {
     line([[gx-9,gy-7],[gx+3,gy-7]],'#e2b455',3);
     for(let k=0;k<3;k++)box(gx-8+k*4,gy-8,2,3,'#564f43');
     circle(gx-8,gy-12,3,Math.sin(time*5)>0?'#e87753':'#925147');
-    box(gx-16,gy+13,32,11,'#866350');text('＋'+map.wait+'分',gx,gy+18,8,'#fff1c7');
+    box(gx-16,gy+13,32,11,'#866350');text(t('gate',map.wait),gx,gy+18,8,'#fff1c7');
     if(route.length>1){line(route.map(xy),'#368c84',5);line(route.map(xy),'#82c3a4',1.4);}
     const [sx,sy]=xy(map.from),[tx,ty]=xy(map.to);
-    circle(sx,sy,8,'#527e73');text('発',sx,sy,9,'#fff0c1');
+    circle(sx,sy,8,'#527e73');text(t('start'),sx,sy,9,'#fff0c1');
     line([[tx,ty+4],[tx,ty-17]],'#6e5149',2);
     shape([[tx+1,ty-18],[tx+17,ty-15],[tx+1,ty-9]],'#c75e4c');
     const [px,py]=xy(here());
     circle(px,py,8,'#41665e');circle(px,py,5,'#f6d37a');box(px-3,py-4,6,6,'#d09b58');
-    box(0,0,320,48,'#425f5c');text('配達 '+(n+1)+'/3',12,15,10,'#c4dec6','left');
-    text(map.title,12,33,15,'#fff1c7','left');text(minutes+' 分',306,25,19,'#ffe1a5','right');
+    box(0,0,320,48,'#425f5c');text(t('job',n+1),12,15,10,'#c4dec6','left');
+    text(t(map.title),12,33,15,'#fff1c7','left');text(t('minutes',minutes),306,25,19,'#ffe1a5','right');
     box(0,254,320,66,'#f7edcc');box(0,254,320,3,'#a9ad8d');
-    text(finished?(minutes===graph.best?'最短でお届け！':'お届け完了！')+'　＋'+gain+'点':'出発地点から赤い旗まで道をなぞろう',160,276,13,'#42594f');
-    text(finished?'あなた '+minutes+'分 ／ 最短 '+graph.best+'分':'道ひと区間 1分 ／ 踏切の待ち時間 ＋'+map.wait+'分',160,300,11,'#746d56');
+    text(finished?t(minutes===graph.best?'fastest':'delivered',gain):t('prompt'),160,276,13,'#42594f');
+    text(finished?t('compare',minutes,graph.best):t('wait',map.wait),160,300,11,'#746d56');
   }
   on(canvas,'pointerdown',e=>{
     if(e.button!==0||active!==null||finished)return;
@@ -162,6 +165,6 @@ export function mount(stage, api) {
     if(dir){e.preventDefault();if(!e.repeat)step(here()+dir);}
     else if(e.key==='Backspace'){e.preventDefault();if(route.length>1)step(route.at(-2));}
   });
-  return begin('配達経路。道をなぞるか、隣の交差点をタップし、踏切の待ち時間を含む最短経路で旗を目指す。矢印で移動、戻ることもできます。');
+  return begin(t('help'));
 }
 

@@ -1,9 +1,11 @@
+import { gameText, gameResult, counted } from '../intl/play-a.js';
+
 const roundMs = 60_000;
 const harvestWindowMs = 2_200;
 const fruits = [
-  { name: '桃', growMs: 3_000, leaf: '#53905c' },
-  { name: '栗', growMs: 3_000, leaf: '#548c55' },
-  { name: '柿', growMs: 8_000, leaf: '#578d57' }
+  { name: ["桃", "peach", "桃子"], growMs: 3_000, leaf: '#53905c' },
+  { name: ["栗", "chestnut", "栗子"], growMs: 3_000, leaf: '#548c55' },
+  { name: ["柿", "persimmon", "柿子"], growMs: 8_000, leaf: '#578d57' }
 ];
 
 function rect(g, color, x, y, w, h) {
@@ -171,6 +173,7 @@ function drawPlot(g, plot, time, reducedMotion) {
 }
 
 export function mount(stage, api) {
+  const tr = gameText(api.lang);
   function element(tag, cls, parent) {
     const result = document.createElement(tag);
     result.className = cls;
@@ -209,8 +212,8 @@ export function mount(stage, api) {
   const gardens = element('div', 'ko-gardens', area);
   const status = element('p', 'ko-status', root);
   status.setAttribute('aria-live', 'polite');
-  status.textContent = '空いた庭をタップして、種を植えよう';
-  tally.textContent = '0 点';
+  status.textContent = tr("空いた庭をタップして、種を植えよう", "Tap an empty plot to plant a seed.", "轻点空地，种下一颗种子。");
+  tally.textContent = tr("0 点", "0 pts", "0分");
   const instant = () => performance.now();
   let start = null;
   let pausedAt = null;
@@ -248,7 +251,7 @@ export function mount(stage, api) {
 
   function render(t) {
     const remaining = Math.ceil(Math.max(0, roundMs - t) / 1000);
-    const clockText = '残り ' + remaining + '年';
+    const clockText = tr(`残り ${remaining}年`, `${remaining} ${remaining === 1 ? 'year' : 'years'} left`, `剩余${remaining}年`);
     if (timer.textContent !== clockText) timer.textContent = clockText;
     for (const [i, plot] of plots.entries()) {
       const plant = plot.plant;
@@ -256,11 +259,16 @@ export function mount(stage, api) {
       const state = plant ? (ripe ? 'ripe' : 'growing') : (plot.wilted ? 'wilted' : 'empty');
       if (plot.button.dataset.state !== state) {
         plot.button.dataset.state = state;
-        const name = ripe ? fruits[plant.kind].name : '';
-        const labels = { ripe: [name + '収穫', name + 'を収穫'], growing: ['成長中', '成長中'], empty: ['植える', '種を植える'], wilted: ['再植え', '植え直す'] };
+        const name = ripe ? tr(...fruits[plant.kind].name) : '';
+        const labels = {
+          ripe: [tr(name + '収穫', 'Pick', '采' + name), tr(name + 'を収穫', 'Pick the ' + name, '收获' + name)],
+          growing: [tr('成長中', 'Growing', '生长中'), tr('成長中', 'Growing', '正在生长')],
+          empty: [tr('植える', 'Plant', '播种'), tr('種を植える', 'Plant a seed', '播种')],
+          wilted: [tr('再植え', 'Replant', '重种'), tr('植え直す', 'Plant again', '重新播种')]
+        };
         const [short, long] = labels[state];
         plot.label.textContent = short;
-        plot.button.setAttribute('aria-label', (i + 1) + '番の庭、' + long);
+        plot.button.setAttribute('aria-label', tr(`${i+1}番の庭、${long}`, `Plot ${i+1}: ${long}`, `第${i+1}块地，${long}`));
       }
       plot.gain.hidden = t >= plot.gainUntil;
       drawPlot(plot.g, plot, t, reduceMotion.matches);
@@ -271,8 +279,8 @@ export function mount(stage, api) {
     if (t >= roundMs) {
       active = false;
       cancelAnimationFrame(frame);
-      timer.textContent = '残り 0年';
-      api.end({ score, detail: '60年の収穫 ' + harvested + '回　うち満点 ' + perfect + '回' });
+      timer.textContent = tr("残り 0年", "0 years left", "剩余0年");
+      api.end(gameResult(api.lang, score, `60年の収穫 ${harvested}回　うち満点 ${perfect}回`, `Over 60 years, you harvested ${counted(harvested, 'time')}. You timed ${perfect} perfectly.`, `60年间收获${harvested}次，其中${perfect}次恰逢成熟。`));
       return false;
     }
     for (const plot of plots) {
@@ -289,7 +297,7 @@ export function mount(stage, api) {
     if (start === null) {
       start = instant();
       frame = requestAnimationFrame(tick);
-      status.textContent = '60年の果樹園、スタート！';
+      status.textContent = tr("60年の果樹園、スタート！", "Your orchard’s 60 years start now!", "果园的60年开始了！");
     }
     const t = activeTime();
     if (!advance(t)) return;
@@ -309,8 +317,8 @@ export function mount(stage, api) {
       plot.plant = null;
       plot.gain.textContent = '+' + points;
       plot.gainUntil = t + 600;
-      tally.textContent = score + ' 点';
-      status.textContent = type.name + 'を収穫！　' + (points === 100 ? 'ぴったり！ ' : '') + '+' + points + '点';
+      tally.textContent = score + tr(" 点", " pts", "分");
+      status.textContent = tr(`${type.name[0]}を収穫！　${points === 100 ? 'ぴったり！ ' : ''}+${points}点`, `Picked a ${type.name[1]}! ${points === 100 ? 'Perfect! ' : ''}+${points} pts`, `收获${type.name[2]}！${points === 100 ? '时机刚好！' : ''}+${points}分`);
       api.tone?.(points >= 80 ? 700 : 520, .11);
     }
     render(t);
@@ -331,7 +339,7 @@ export function mount(stage, api) {
     if (!active || start === null || pausedAt !== null) return;
     pausedAt = instant();
     cancelAnimationFrame(frame);
-    timer.textContent = '一時停止中';
+    timer.textContent = tr("一時停止中", "Paused", "已暂停");
   }
 
   function resume() {

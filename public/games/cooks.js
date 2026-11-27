@@ -1,17 +1,20 @@
+import { gameText, gameResult } from '../intl/play-a.js';
+
 const foods = [
-  ['トマト','#ec6553','#ffa082',['..ggg...','.mmggmm.','mmmmmlmm','mmmmmlmm','mmmmmmmm','.mmmmmm.','..mmmm..']],
-  ['にんじん','#ed9849','#ffcb68',['.....ggg','....ggg.','...mmlg.','..mmlmm.','.mmlmm..','.mmm....','mm......','m.......']],
-  ['きのこ','#b96963','#ffdfac',['...mm...','..mmmm..','.mlmmlm.','mmmmmmmm','..llll..','...ll...','..llll..']],
-  ['たまねぎ','#d9a16d','#ffe0a5',['...g....','...gg...','..mmlm..','.mmmlmm.','mmmmlmmm','.mmmlmm.','..mmmm..','...mm...']],
+  [["トマト", "Tomato", "番茄"],'#ec6553','#ffa082',['..ggg...','.mmggmm.','mmmmmlmm','mmmmmlmm','mmmmmmmm','.mmmmmm.','..mmmm..']],
+  [["にんじん", "Carrot", "胡萝卜"],'#ed9849','#ffcb68',['.....ggg','....ggg.','...mmlg.','..mmlmm.','.mmlmm..','.mmm....','mm......','m.......']],
+  [["きのこ", "Mushroom", "蘑菇"],'#b96963','#ffdfac',['...mm...','..mmmm..','.mlmmlm.','mmmmmmmm','..llll..','...ll...','..llll..']],
+  [["たまねぎ", "Onion", "洋葱"],'#d9a16d','#ffe0a5',['...g....','...gg...','..mmlm..','.mmmlmm.','mmmmlmmm','.mmmlmm.','..mmmm..','...mm...']],
 ];
 const menus = [
-  ['赤いスープ',[0,3],[0,0,2,3]], ['森のスープ',[1,2],[3,2,2,1]],
-  ['畑のスープ',[3,1],[3,0,1,1]], ['夕焼けスープ',[0,2],[1,0,2,3]],
+  [["赤いスープ", "Red Soup", "红汤"],[0,3],[0,0,2,3]], [["森のスープ", "Forest Soup", "森林汤"],[1,2],[3,2,2,1]],
+  [["畑のスープ", "Garden Soup", "田园汤"],[3,1],[3,0,1,1]], [["夕焼けスープ", "Sunset Soup", "晚霞汤"],[0,2],[1,0,2,3]],
 ];
 export function mount(stage, api) {
+  const tr = gameText(api.lang);
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label','注文と同じ具を一つずつ入れましょう。下で入れる、上またはスペースでよける。');
+  canvas.setAttribute('aria-label',tr("注文と同じ具を一つずつ入れましょう。下で入れる、上またはスペースでよける。", "Add each ingredient on the order once. Press Down to add, or Up or Space to skip.", "订单上的食材各放一份。按下键加入，按上键或空格键跳过。"));
   canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;outline:none;image-rendering:pixelated';
   stage.replaceChildren(canvas);
   const ctx=canvas.getContext('2d'), w=360, ink='#342b40';
@@ -39,9 +42,10 @@ export function mount(stage, api) {
     good=accept===(wants.includes(id)&&!received.has(id));
     if(accept) received.add(id);
     if(good){score+=100;right++;} else clean=false;
-    message=(good?'◎ ':'× ')+foods[id][0]+(accept?'を入れた':'をよけた');
+    const food = tr(...foods[id][0]);
+    message = (good ? '◎ ' : '× ') + (accept ? tr(food + 'を入れた', 'Added: ' + food, '已加入' + food) : tr(food + 'をよけた', 'Skipped: ' + food, '已跳过' + food));
     api.tone?.(good?650:173,.06);i++;
-    if(i===offers.length && clean){score+=200;bowls++;message='注文どおり！  +200';}
+    if(i===offers.length && clean){score+=200;bowls++;message=tr("注文どおり！  +200", "Perfect order! +200", "订单完成！+200");}
     pause=clock+(i===offers.length?1.18:.5);
   }
   function draw() {
@@ -54,13 +58,13 @@ export function mount(stage, api) {
       for(let x=((y-top)/20%2)*-20;x<w;x+=40)rect(x,y,1,20,'#85ada9');
     }
     for(let x=0;x<w;x+=12) rect(x,0,12,5,x%24?'#e99b70':'#de6251');
-    txt('注文 '+(round+1)+'/4',10,compact?15:21,13,ink,'left');
-    txt(title,180,compact?15:21,15);txt(score+' 点',350,compact?15:21,13,'#93443a','right');
+    txt(tr("注文 ", "Order ", "订单 ")+(round+1)+'/4',10,compact?15:21,13,ink,'left');
+    txt(tr(...title),180,compact?15:21,15);txt(score+tr(" 点", " pts", "分"),350,compact?15:21,13,'#93443a','right');
     const cy=compact?25:37;
     wants.forEach((id,j)=>{
       const x=44+j*142, done=received.has(id);
       panel(x,cy,128,compact?28:35,done?'#bfdbc2':'#fff9e8');icon(id,x+7,cy+4,2.5);
-      txt(foods[id][0],x+35,cy+(compact?14:18),13,ink,'left');if(done)txt('✓',x+110,cy+16,16,'#28764f');
+      txt(tr(...foods[id][0]),x+35,cy+(compact?14:18),13,ink,'left');if(done)txt('✓',x+110,cy+16,16,'#28764f');
     });
     rect(0,base-7,w,9,'#766376');rect(0,base-7,w,3,'#ca9e89');
     rect(112,base-10,136,6,ink);
@@ -84,14 +88,14 @@ export function mount(stage, api) {
       rect(left?x-36:x+10,handY+5,23,18,'#ffead7');
       rect(x-15,handY+3,31,16,ink);rect(x-13,handY+5,27,11,'#ebb488');
       rect(x-22,handY,44,5,ink);rect(x-19,handY,38,2,'#e6f4db');icon(id,x-11,handY-24,3);
-      txt(foods[id][0],Math.max(42,Math.min(318,x)),handY-32,13);
+      txt(tr(...foods[id][0]),Math.max(42,Math.min(318,x)),handY-32,13);
       rect(141,top+5,78,4,'#739c91');rect(141,top+5,78*(1-pct),4,pct<.75?'#ffe4a0':'#ef6352');
     } else {
       panel(70,handY-15,220,28,good?'#fff1bd':'#ffc6ac');txt(message,180,handY,14);
     }
     rect(0,h-48,w,48,'#fae8c4');
     panel(7,h-42,170,33,'#abd6aa');panel(183,h-42,170,33,'#f0aa96');
-    txt('↓  入れる',92,h-25,16);txt('↑  よける',267,h-25,16);
+    txt(tr("↓  入れる", "↓  Add", "↓  加入"),92,h-25,16);txt(tr("↑  よける", "↑  Skip", "↑  跳过"),267,h-25,16);
   }
   function frame(ts) {
     if(!active) return;
@@ -101,7 +105,7 @@ export function mount(stage, api) {
       pause=0;elapsed=0;
       if(i===menus[round][2].length){
         if(round===menus.length-1){
-          active=false;api.end({score,detail:'判断成功 '+right+'/16 回 ・ 注文どおり '+bowls+'/4 皿'});return;
+          active=false;api.end(gameResult(api.lang, score, `判断成功 ${right}/16 回 ・ 注文どおり ${bowls}/4 皿`, `You made ${right} of 16 correct choices and served ${bowls} of 4 orders exactly as requested.`, `判断正确${right}/16次，做对了${bowls}/4份汤。`));return;
         }
         round++;i=0;clean=true;received=new Set();
       }

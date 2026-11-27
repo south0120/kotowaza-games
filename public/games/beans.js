@@ -1,3 +1,5 @@
+import { gameText, gameResult } from '../intl/play-a.js';
+
 // The beans in the air keep falling after the player closes the dispenser.
 const cups = [
   { target: 15, glaze: '#53b5af', shade: '#288683', wrap: '#e8f0b1' },
@@ -6,10 +8,11 @@ const cups = [
 ];
 const colors = [['#643d45','#c9694b','#edab69'],['#603944','#9f5549','#e3986f'],['#684a3c','#b5814e','#ecd098']];
 export function mount(stage, api) {
+  const tr = gameText(api.lang);
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none;image-rendering:pixelated';
   canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', '豆を注ぐゲーム。長押し、またはスペースで注ぎ、離して止めます。');
+  canvas.setAttribute('aria-label', tr("豆を注ぐゲーム。長押し、またはスペースで注ぎ、離して止めます。", "Hold the screen or Space to pour beans. Release to stop.", "按住屏幕或空格键倒豆子，松开停止。"));
   stage.replaceChildren(canvas);
   const ctx = canvas.getContext('2d');
   const w = 360;
@@ -68,9 +71,9 @@ export function mount(stage, api) {
   function draw() {
     const g = geom(), { top,bottom,spout,jarTop,spacing,jarHeight } = g, model = cups[cup];
     r(0,0,w,h,'#f6d9a1'); r(0,0,w,top-3,'#ffecc2');
-    txt((cup+1)+'/3 杯',14,top/2,15,ink,'left');
-    txt('目標 '+model.target+' 粒',w/2,top/2,17);
-    txt(score+' 点',w-12,top/2,14,ink,'right');
+    txt(tr(`${cup+1}/3 杯`, `Cup ${cup+1}/3`, `第${cup+1}/3杯`),14,top/2,15,ink,'left');
+    txt(tr(`目標 ${model.target} 粒`, `Target: ${model.target}`, `目标 ${model.target} 粒`),w/2,top/2,17);
+    txt(score+tr(" 点", " pts", "分"),w-12,top/2,14,ink,'right');
     r(0,top-3,w,3,'#b17b69');
     // Printed sunbursts and woven shelf give each measure a market-stall backdrop.
     for (let y=top+12;y<bottom;y+=36) for(let x=((y-top-12)/36%2)*25;x<w;x+=50) {
@@ -114,7 +117,7 @@ export function mount(stage, api) {
     r(109,bottom-4,142,7,ink);r(115,bottom-3,130,3,model.glaze);
     r(116,bottom+3,128,3,ink);
     r(85,targetLine-1,23,3,'#477d6c');
-    txt('目標',80,targetLine,12,'#386f5d','right');
+    txt(tr("目標", "Target", "目标"),80,targetLine,12,'#386f5d','right');
     // Animated paths fan out from the spout to the next empty spot.
     for (const b of airborne) {
       const p=beanPosition(b.id,g);
@@ -125,12 +128,12 @@ export function mount(stage, api) {
     const y = bottom+15;
     if(state==='judged') {
       const result=results[cup];
-      const line=result.diff===0?'ぴったり！':result.diff>0?result.diff+' 粒 多かった':-result.diff+' 粒 足りない';
+      const line=result.diff===0?tr("ぴったり！", "Exactly right!", "刚刚好！"):result.diff>0?tr(`${result.diff} 粒 多かった`, `${result.diff} too many`, `多了${result.diff}粒`):tr(`${-result.diff} 粒 足りない`, `${-result.diff} short`, `少了${-result.diff}粒`);
       plate(41,y,278,36,model.wrap);txt(line+'  +'+result.earned,w/2,y+18,17);
     } else {
-      const msg={ready:'長押しで豆を注ぐ',pouring:'指を離して止める',settling:'落ちる豆を数え中…'}[state];
+      const msg={ready:tr("長押しで豆を注ぐ", "Hold to pour", "按住倒豆子"),pouring:tr("指を離して止める", "Release to stop", "松开停止"),settling:tr("落ちる豆を数え中…", "Counting beans…", "正在数豆子…")}[state];
       plate(20,y,320,36,state==='pouring'?'#adcfac':'#ffedc7');
-      txt(msg,33,y+18,15,ink,'left');txt(landed+' / '+model.target+' 粒',326,y+18,15,ink,'right');
+      txt(msg,33,y+18,15,ink,'left');txt(landed+' / '+model.target+tr(" 粒", " beans", " 粒"),326,y+18,15,ink,'right');
     }
   }
   function update(ms) {
@@ -149,7 +152,8 @@ export function mount(stage, api) {
     if(state==='judged' && clock>=finishAt) {
       if(cup===cups.length-1) {
         active=false;
-        api.end({score,detail:'ぴったり '+exact+'/3 杯 ・ 目標との差 '+results.map(x=>x.diff>0?'+'+x.diff:String(x.diff)).join(' / ')+' 粒'});
+        const diffs = results.map(x => x.diff > 0 ? '+' + x.diff : String(x.diff)).join(' / ');
+        api.end(gameResult(api.lang, score, `ぴったり ${exact}/3 杯 ・ 目標との差 ${diffs} 粒`, `You filled ${exact} of 3 cups exactly. Your counts differed from the targets by ${diffs} beans.`, `3杯中有${exact}杯刚刚好。各杯与目标相差 ${diffs} 粒。`));
         return;
       }
       cup++; landed=0; emitted=0; airborne=[]; state='ready';

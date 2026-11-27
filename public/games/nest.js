@@ -1,7 +1,10 @@
+import {playText} from '../intl/play-b.js';
+
 export function mount(stage, api) {
+  const t = playText('nest', api.lang);
   const root = document.createElement('div');
   root.style.cssText = 'height:100%;width:100%;display:flex;flex-direction:column;background:#275553;overflow:hidden;touch-action:none;user-select:none;color:#fff5d5';
-  root.innerHTML = `<div style="position:relative;flex:1;min-height:0"><canvas tabindex="0" aria-label="巣を作る。ドラッグで枝を渡す。矢印で位置、Q・Eで角度、スペースで枝を置く" style="display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none"></canvas><div style="position:absolute;inset:8px 9px auto;display:flex;align-items:start;justify-content:space-between;pointer-events:none;font:800 12px system-ui"><span></span><span></span></div></div><div style="display:flex;gap:7px;padding:7px;min-height:50px;box-sizing:border-box"><button type="button">ひとつ戻す</button><button type="button">たまごを落とす ↓</button></div>`;
+  root.innerHTML = `<div style="position:relative;flex:1;min-height:0"><canvas tabindex="0" aria-label="${t('help')}" style="display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none"></canvas><div style="position:absolute;inset:8px 9px auto;display:flex;align-items:start;justify-content:space-between;pointer-events:none;font:800 12px system-ui"><span></span><span></span></div></div><div style="display:flex;gap:7px;padding:7px;min-height:50px;box-sizing:border-box"><button type="button">${t('undo')}</button><button type="button">${t('drop')}</button></div>`;
   stage.append(root);
   const canvas = root.querySelector('canvas'),
     ctx = canvas.getContext('2d'),
@@ -46,7 +49,7 @@ export function mount(stage, api) {
     keyboard = false;
 
   function setState() {
-    lead.textContent = mode === 'build' ? '枝を渡そう　' + built.length + ' / ' + limit : 'たまごを見守ろう';
+    lead.textContent = mode === 'build' ? t('build', built.length, limit) : t('watch');
     undo.disabled = mode !== 'build' || !built.length;
     test.disabled = mode !== 'build';
     undo.style.opacity = undo.disabled ? '0.56' : '1';
@@ -341,7 +344,7 @@ export function mount(stage, api) {
         ctx.textAlign = 'center';
         ctx.font = 'bold 8px sans-serif';
         ctx.fillStyle = '#375f58';
-        ctx.fillText('ここに枝を渡す', 120, 130);
+        ctx.fillText(t('hint'), 120, 130);
         for (let j = 0; j < 10; j++) box(87 + j * 7, 138, 4, 1, '#5f8471')
       }
     }
@@ -375,12 +378,12 @@ export function mount(stage, api) {
         const saved = eggs.filter(egg => egg.held >= 3 && egg.y < height && egg.x >= 0 && egg.x <= width).length;
         api.end({
           score: saved * 200,
-          detail: '3秒守れたたまご ' + saved + '／5個'
+          ...t.result('result', saved)
         });
         return;
       }
     }
-    const text = mode === 'build' ? '残り ' + Math.ceil(18 - buildTime) + ' 秒' : '残り ' + Math.ceil(10 - testTime) + ' 秒';
+    const text = t('time', Math.ceil(mode === 'build' ? 18 - buildTime : 10 - testTime));
     if (text !== lastText) {
       clock.textContent = text;
       lastText = text

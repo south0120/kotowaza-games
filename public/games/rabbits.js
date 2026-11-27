@@ -1,3 +1,5 @@
+import {playText} from '../intl/play-b.js';
+
 const stringLength=295;
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function inside(polygon,x,y){
@@ -9,6 +11,7 @@ function inside(polygon,x,y){
   return contained;
 }
 export function mount(stage, api) {
+  const t = playText('rabbits', api.lang);
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
   canvas.tabIndex = 0;
@@ -44,8 +47,8 @@ export function mount(stage, api) {
   function text(str,x,y,px,color,align='center') {
     g.fillStyle=color;g.font='bold '+px+'px system-ui, sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y);
   }
-  function finish(score,detail) {
-    if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),detail});
+  function finish(score,...values) {
+    if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),...t.result('result',...values)});
   }
   on(document,'visibilitychange',()=>{previous=null;});
   function tick(now) {
@@ -92,12 +95,12 @@ export function mount(stage, api) {
     const points=[0,100,300][count];
     score+=points;if(count===2)duos++;
     if(valid)trail.push(trail[0]);
-    notice=spent+join>stringLength?'柵が足りない！':!valid?'囲いが開いている！':count===2?'二兎いっしょ！ ＋300':count===1?'一兎つかまえた！ ＋100':'すり抜けられた！';
+    notice=t(spent+join>stringLength?'short':!valid?'open':count===2?'double':count===1?'single':'escape');
     attempt++;pauseUntil=time+1.0;closing=attempt>=5;api.tone?.(count===2?815:count===1?620:225,.12);
   }
   function update(){
     if(time>=35 && finger!==null)seal();
-    if((time>=35 || closing)&&time>=pauseUntil){finish(score,'柵を '+attempt+'回張り、二兎同時に '+duos+'回つかまえた！');return;}
+    if((time>=35 || closing)&&time>=pauseUntil){finish(score,attempt,duos);return;}
     if(time>=pauseUntil && held){held=null;trail=[];spent=0;notice='';}
   }
   function bunny(id,x,y){
@@ -131,8 +134,8 @@ export function mount(stage, api) {
       box(x,51,5,14,'#805e50');box(x,49,4,14,'#b18d67');shape([[x-1,50],[x+2,46],[x+5,50]],'#d8b283');
     }
     box(0,53,320,3,'#aa8665');
-    box(9,8,78,24,'#3b584b');text(score+'点',48,20,13,'#fff1c9');
-    box(187,8,124,24,'#3b584b');text('柵 '+(5-attempt)+'本　'+Math.max(0,Math.ceil(35-time))+'秒',249,20,12,'#fff1c9');
+    box(9,8,78,24,'#3b584b');text(t('points',score),48,20,13,'#fff1c9');
+    box(187,8,124,24,'#3b584b');text(t('hud',5-attempt,Math.max(0,Math.ceil(35-time))),249,20,12,'#fff1c9');
     const positions=held||[rabbitAt(0,time),rabbitAt(1,time)];
     if(trail.length>1 && held && dist(trail[0],trail.at(-1))<1){
       g.save();g.globalAlpha=.22;shape(trail,'#527a43');g.restore();
@@ -145,7 +148,7 @@ export function mount(stage, api) {
     }
     if(keyboard){circle(...cursor,4,'#f9eacc');}
     box(0,265,320,55,'#edf0c6');box(0,265,320,3,'#819b68');
-    text(notice || '一筆で、ウサギのまわりに柵を閉じよう',160,283,12,'#405846');
+    text(notice || t('prompt'),160,283,12,'#405846');
     box(28,299,264,7,'#b9c9a0');box(28,299,264*Math.max(0,1-spent/stringLength),7,spent>stringLength*.83?'#ba7955':'#6b9166');
   }
   on(canvas,'pointerdown',e=>{
@@ -161,6 +164,6 @@ export function mount(stage, api) {
     if(d){keyboard=true;e.preventDefault();cursor=[Math.max(10,Math.min(310,cursor[0]+d[0]*5)),Math.max(65,Math.min(258,cursor[1]+d[1]*5))];if(finger==='key')extend(cursor);}
     if(e.code==='Space'&&!e.repeat){keyboard=true;e.preventDefault();if(finger==='key')seal();else start([...cursor],'key');}
   });
-  return begin('ウサギを囲って出発点に戻り、指を離す。柵は5本。矢印でカーソル、スペースで描き始め・決定。');
+  return begin(t('help'));
 }
 

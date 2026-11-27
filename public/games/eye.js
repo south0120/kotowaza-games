@@ -1,3 +1,5 @@
+import { gameText, gameResult } from '../intl/play-a.js';
+
 // Aim and collision use a fixed logical field so all screen sizes get the same five shots.
 const W = 240;
 const H = 250;
@@ -57,13 +59,14 @@ function street(g) {
 }
 
 export function mount(stage, api) {
+  const tr = gameText(api.lang);
   const wrap = document.createElement('div');
   wrap.style.cssText = 'width:100%;height:100%;position:relative;overflow:hidden;background:#ae9780;touch-action:none;isolation:isolate';
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   c.style.cssText = 'display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;outline-offset:-3px';
   c.tabIndex = 0; c.setAttribute('role','application');
-  c.setAttribute('aria-label','二階から目薬。マウスを左右に動かし、クリックで一滴落とします。タッチやペンでは左右に動かして離します。キーボードでは左右キーとスペース。');
+  c.setAttribute('aria-label',tr("二階から目薬。マウスを左右に動かし、クリックで一滴落とします。タッチやペンでは左右に動かして離します。キーボードでは左右キーとスペース。", "Move the mouse sideways and click to drop. With a finger or pen, drag and release. Use the arrow keys and Space on a keyboard.", "左右移动鼠标，点击滴下眼药水。触屏或触控笔可左右拖动后松开。键盘用左右键移动，空格键滴下。"));
   const status = document.createElement('div');
   status.style.cssText = 'position:absolute;inset:8px 8px auto;display:flex;align-items:center;justify-content:space-between;gap:5px;pointer-events:none;color:#faf0d2;font:700 12px/1.2 system-ui,sans-serif';
   const pill = () => {
@@ -86,10 +89,14 @@ export function mount(stage, api) {
   const eyeX = () => 121 + 44 * Math.sin(localTime * .77 + turn * 1.71);
   const wind = () => WINDS[turn];
   const flightTime = Math.sqrt(2*(EYE_Y-START_Y)/GRAVITY);
+  function updateCounter(left) {
+    counter.textContent = tr(`あと${left}滴 ｜ ${score}点`, `${left} ${left === 1 ? 'drop' : 'drops'} left · ${score} pts`, `剩余${left}滴 ｜ ${score}分`);
+  }
   function updateHud() {
-    counter.textContent = 'あと' + (5-turn) + '滴 ｜ ' + score + '点';
+    updateCounter(5 - turn);
     const mag = Math.abs(wind());
-    windLabel.textContent = '風 ' + (wind()>0 ? '→' : '←') + ' ' + (mag<12?'弱':mag<30?'中':'強');
+    const strength = mag < 12 ? tr('弱', 'light', '弱') : mag < 30 ? tr('中', 'medium', '中') : tr('強', 'strong', '强');
+    windLabel.textContent = tr('風 ', 'Wind ', '风向 ') + (wind()>0 ? '→' : '←') + ' ' + strength;
   }
   function drop() {
     if (phase!=='aim'||!active) return;
@@ -107,9 +114,9 @@ export function mount(stage, api) {
     lastTrail=[];
     for(let t=.04;t<flightTime;t+=.1) lastTrail.push([dropX(t),dropY(t)]);
     lastTrail.push([x,EYE_Y]);
-    phase='result'; resultAge=0; counter.textContent='あと' + (4-turn) + '滴 ｜ ' + score + '点';
-    const miss=dist<14?'目のわき！':dist<23?'ほっぺ！':'はずれ！';
-    notice.textContent=points===100?'ど真ん中！ ＋100点':points>0?'命中！ ＋'+points+'点':miss+' 0点';
+    phase='result'; resultAge=0; updateCounter(4 - turn);
+    const miss=dist<14?tr("目のわき！", "So close!", "差一点！"):dist<23?tr("ほっぺ！", "On the cheek!", "滴到脸颊了！"):tr("はずれ！", "Miss!", "没滴中！");
+    notice.textContent=points===100 ? tr('ど真ん中！ ＋100点', 'Bullseye! +100 pts', '命中正中间！+100分') : points>0 ? tr(`命中！ ＋${points}点`, `On target! +${points} pts`, `滴中了！+${points}分`) : miss + tr(' 0点',' 0 pts',' 0分');
     notice.style.display='block';api.tone?.(points>0?760:220,.12);
   }
   function cloth() {
@@ -178,7 +185,7 @@ export function mount(stage, api) {
   }
   function end() {
     active=false;
-    api.end({score,detail:'5滴の合計 '+score+' / 500点'});
+    api.end(gameResult(api.lang, score, `5滴の合計 ${score} / 500点`, `Five drops scored ${score} out of 500.`, `5滴眼药水共得${score}分，满分500分。`));
   }
   function tick(now) {
     if(!active) return;

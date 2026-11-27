@@ -1,11 +1,14 @@
+import { gameText, gameResult, counted } from '../intl/play-a.js';
+
 const targetCs = 10950;
 const dayMs = 100;
 const daysPerYear = 365;
 const fadeStartMs = (daysPerYear + 150) * dayMs;
 const fadeEndMs = 2 * daysPerYear * dayMs;
 
-function formatDays(days) {
-  return Math.floor(days / daysPerYear) + '年 ' + (days % daysPerYear) + '日';
+function formatDays(days, language) {
+  const years = Math.floor(days / daysPerYear), remainder = days % daysPerYear;
+  return gameText(language)(`${years}年 ${remainder}日`, `${years}y ${remainder}d`, `${years}年${remainder}天`);
 }
 
 const seasons = [
@@ -238,6 +241,7 @@ function paint(g, w, h, elapsed, t, reducedMotion) {
 }
 
 export function mount(stage, api) {
+  const tr = gameText(api.lang);
   function el(tag, css, parent) {
     const n = document.createElement(tag);
     n.style.cssText = css;
@@ -253,10 +257,10 @@ export function mount(stage, api) {
   readout.setAttribute('aria-live', 'off');
   const panel = el('div', 'padding:7px 12px 9px;background:#364d4f;display:flex;align-items:center;gap:8px;justify-content:space-between', root);
   const caption = el('div', 'color:#fff3d2;font:bold 12px/1.55 system-ui,sans-serif', panel);
-  caption.innerHTML = '目標　3年0日<br>1日 ＝ 0.1秒';
+  caption.innerHTML = tr("目標　3年0日<br>1日 ＝ 0.1秒", "Goal: 3y 0d<br>1 day = 0.1 s", "目标　3年0天<br>1天 = 0.1秒");
   const button = el('button', 'background:#f5d9a8;border:1px solid #f8e9c6;border-bottom:3px solid #be9b71;border-radius:6px;min-height:44px;min-width:110px;padding:5px 16px;color:#384645;font:bold 15px/1.3 system-ui,sans-serif;cursor:pointer', panel);
   button.type = 'button';
-  button.textContent = 'スタート';
+  button.textContent = tr("スタート", "Start", "开始");
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const g = canvas.getContext('2d');
   let start = null,
@@ -277,14 +281,14 @@ export function mount(stage, api) {
     const now = performance.now();
     if (start === null) {
       start = now;
-      button.textContent = '立ち上がる';
+      button.textContent = tr("立ち上がる", "Stand up", "站起来");
       api.tone?.(330, .13);
       return;
     }
     active = false;
     cancelAnimationFrame(frame);
     button.disabled = true;
-    button.textContent = '記録しました';
+    button.textContent = tr("記録しました", "Recorded", "已记录");
     const elapsedMs = now - start;
     const actual = Math.round(elapsedMs / 10);
     const wholeDays = Math.floor(actual / (dayMs / 10));
@@ -293,10 +297,13 @@ export function mount(stage, api) {
     const seconds = (Math.abs(diff) / 100).toFixed(2),
       days = (Math.abs(diff) / 10).toFixed(1);
     api.tone?.(Math.abs(diff) < 50 ? 660 : 350, .22);
-    api.end({
-      score: Math.abs(diff),
-      detail: '記録 ' + formatDays(wholeDays) + '（' + wholeDays + '日・' + (actual / 100).toFixed(2) + '秒）　目標との差 ' + sign + seconds + '秒（' + sign + days + '日）'
-    });
+    const elapsedSeconds = (actual / 100).toFixed(2);
+    const timing = diff === 0 ? 'Exactly on time!' : `${seconds}s (${days} ${Number(days) === 1 ? 'day' : 'days'}) ${diff < 0 ? 'early' : 'late'}.`;
+    const timingZh = diff === 0 ? '分毫不差！' : `${diff < 0 ? '提前' : '超出'}${seconds}秒（${days}天）。`;
+    api.end(gameResult(api.lang, Math.abs(diff),
+      `記録 ${formatDays(wholeDays, 'ja')}（${wholeDays}日・${elapsedSeconds}秒）　目標との差 ${sign}${seconds}秒（${sign}${days}日）`,
+      `You sat for ${formatDays(wholeDays, 'en')} (${counted(wholeDays, 'day')}, ${elapsedSeconds}s). ${timing}`,
+      `坐了${formatDays(wholeDays, 'zh')}（共${wholeDays}天，用时${elapsedSeconds}秒）。${timingZh}`));
   }
 
   function key(e) {
@@ -312,7 +319,7 @@ export function mount(stage, api) {
     const elapsedMs = start === null ? 0 : Math.max(0, now - start);
     if (elapsedMs < fadeEndMs) {
       const days = Math.floor(elapsedMs / dayMs);
-      const text = formatDays(days);
+      const text = formatDays(days, api.lang);
       if (readout.textContent !== text) readout.textContent = text;
       readout.style.opacity = String(Math.min(1, (fadeEndMs - elapsedMs) / (fadeEndMs - fadeStartMs)));
     } else if (!readout.hidden) {

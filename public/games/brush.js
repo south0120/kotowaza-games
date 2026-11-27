@@ -1,3 +1,5 @@
+import {playText} from '../intl/play-b.js';
+
 const glyphs = [
   {kanji:'木',reading:'き',omit:2,strokes:[[[12,37],[88,37]],[[50,9],[50,92]],[[48,41],[38,58],[24,72],[10,81]],[[53,44],[63,59],[76,71],[91,80]]]},
   {kanji:'土',reading:'つち',omit:0,strokes:[[[22,40],[78,40]],[[50,13],[50,82]],[[10,83],[90,83]]]},
@@ -18,6 +20,7 @@ function nearStroke(p, points) {
   return best;
 }
 export function mount(stage, api) {
+  const t = playText('brush', api.lang);
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
   canvas.tabIndex = 0;
@@ -53,8 +56,8 @@ export function mount(stage, api) {
   function text(str,x,y,px,color,align='center') {
     g.fillStyle=color;g.font='bold '+px+'px system-ui, sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y);
   }
-  function finish(score,detail) {
-    if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),detail});
+  function finish(score,...values) {
+    if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),...t.result('result',...values)});
   }
   on(document,'visibilitychange',()=>{previous=null;});
   function tick(now) {
@@ -92,7 +95,7 @@ export function mount(stage, api) {
   function update(){
     if(grade===null && time>=deadline)judge();
     if(grade===null || time<until)return;
-    if(++index===glyphs.length){finish(score,'五文字を清書。会心の一画は '+excellent+'文字！');return;}
+    if(++index===glyphs.length){finish(score,excellent);return;}
     trail=[];grade=null;deadline=time+12;keyboard=false;
   }
   function ink(points,color,width){
@@ -103,8 +106,8 @@ export function mount(stage, api) {
     box(-600,-600,1520,1520,'#5b443f');
     for(let y=-450;y<770;y+=17){box(-600,y,1520,1,'#695047');}
     box(17,5,286,311,'#b29770');box(13,2,286,311,'#efe1bc');box(20,8,272,300,'#fbf0d0');
-    box(29,12,262,25,'#e8dbb5');text('お手本「'+glyphs[index].kanji+'」',38,25,14,'#463c37','left');
-    text((index+1)+'/5　'+Math.max(0,Math.ceil(deadline-time))+'秒',282,25,11,'#78594a','right');
+    box(29,12,262,25,'#e8dbb5');text(t('model',glyphs[index].kanji),38,25,14,'#463c37','left');
+    text(t('clock',index+1,Math.max(0,Math.ceil(deadline-time))),282,25,11,'#78594a','right');
     g.setLineDash([3,6]);line([[160,50],[160,260]],'#d6c9a9',1);line([[54,155],[266,155]],'#d6c9a9',1);g.setLineDash([]);
     glyphs[index].strokes.forEach((s,i)=>{
       if(i!==glyphs[index].omit)ink(paper(s),'#3a3833',7);
@@ -113,7 +116,7 @@ export function mount(stage, api) {
     if(trail.length>1)ink(trail,grade===null?'#503f68':'#746d8b',5);
     if(keyboard && grade===null){circle(...cursor,4,'#b04637');}
     box(29,270,262,31,'#ede0ba');
-    text(grade===null?'足りない一画を指で書こう':(grade>=75?'会心の一画！　':grade>35?'おしい！　':'お手本は朱色　')+grade+'点',160,285,14,grade===null?'#5e4e43':'#9d4338');
+    text(grade===null?t('prompt'):t(grade>=75?'good':grade>35?'near':'missed',grade),160,285,14,grade===null?'#5e4e43':'#9d4338');
   }
   on(canvas,'pointerdown',e=>{
     if(finger!==null || grade!==null || e.button!==0)return;
@@ -133,6 +136,6 @@ export function mount(stage, api) {
     if(dir){e.preventDefault();keyboard=true;cursor=cursor.map((v,i)=>Math.max(i?45:30,Math.min(i?264:290,v+dir[i]*5)));if(finger==='key')trail.push([...cursor]);}
     if(e.code==='Space'&&!e.repeat){e.preventDefault();keyboard=true;if(finger==='key')judge();else{finger='key';trail=[[...cursor]];}}
   });
-  return begin('書道の清書。お手本を見て足りない一画をなぞる。矢印で筆先移動、スペースで筆を置く・離す。');
+  return begin(t('help'));
 }
 

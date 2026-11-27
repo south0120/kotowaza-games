@@ -1,14 +1,16 @@
+import { gameText, gameResult } from '../intl/play-a.js';
+
 // Each reach of the river has a sheltered branch and a faster, more lucrative one.
 const LEG_TIME = 9.6;
 const FORK_TIME = 2.7;
 const END_SCENE = 3.2;
-const reaches = [
-  { name: '朝市の渡し', calm: '魚市場', rapid: '宝の早瀬', fastSide: 1, times: [4.35, 6.45, 8.40], cue: '積荷', success: '積荷を拾った', water: '#468e9a', foam: '#8ad5cd', bank: '#a5c485', sky: '#8bc5d1' },
-  { name: '岩鳴り峡', calm: '青い入江', rapid: '双子岩', fastSide: 0, times: [4.20, 6.60, 8.25], cue: '岩', success: '岩をかわした', water: '#477795', foam: '#92c4d5', bank: '#8ca490', sky: '#9bb7c4' },
-  { name: '紅葉の吊橋', calm: '橋のわき', rapid: '橋の真下', fastSide: 1, times: [4.55, 6.05, 8.45], cue: '橋', success: '橋をくぐった', water: '#4b8b90', foam: '#a4d3bd', bank: '#c19c77', sky: '#efb595' },
-  { name: '白雲の瀬', calm: '雲の水路', rapid: '滝の近道', fastSide: 0, times: [4.15, 6.35, 8.35], cue: '大波', success: '波を越えた', water: '#536c91', foam: '#c0cedb', bank: '#a39e9b', sky: '#baadca' },
+const reachData = [
+  { name: ["朝市の渡し", "Market Ferry", "早市渡口"], calm: ["魚市場", "Fish Market", "鱼市"], rapid: ["宝の早瀬", "Gold Rapids", "藏宝急流"], fastSide: 1, times: [4.35, 6.45, 8.40], cue: ["積荷", "cargo", "货箱"], success: ["積荷を拾った", "Cargo secured", "捞到了货箱"], water: '#468e9a', foam: '#8ad5cd', bank: '#a5c485', sky: '#8bc5d1' },
+  { name: ["岩鳴り峡", "Echo Gorge", "回声峡"], calm: ["青い入江", "Blue Inlet", "蓝湾"], rapid: ["双子岩", "Twin Rocks", "双子岩"], fastSide: 0, times: [4.20, 6.60, 8.25], cue: ["岩", "rock", "岩石"], success: ["岩をかわした", "Rock dodged", "避开了岩石"], water: '#477795', foam: '#92c4d5', bank: '#8ca490', sky: '#9bb7c4' },
+  { name: ["紅葉の吊橋", "Maple Bridge", "红叶吊桥"], calm: ["橋のわき", "Bridge Bank", "桥边"], rapid: ["橋の真下", "Underpass", "桥下"], fastSide: 1, times: [4.55, 6.05, 8.45], cue: ["橋", "bridge", "桥"], success: ["橋をくぐった", "Bridge cleared", "穿过了桥洞"], water: '#4b8b90', foam: '#a4d3bd', bank: '#c19c77', sky: '#efb595' },
+  { name: ["白雲の瀬", "Cloud Rapids", "白云浅滩"], calm: ["雲の水路", "Cloud Canal", "云间水道"], rapid: ["滝の近道", "Falls Shortcut", "瀑布捷径"], fastSide: 0, times: [4.15, 6.35, 8.35], cue: ["大波", "wave", "大浪"], success: ["波を越えた", "Wave cleared", "越过了大浪"], water: '#536c91', foam: '#c0cedb', bank: '#a39e9b', sky: '#baadca' },
 ];
-const finish = LEG_TIME * reaches.length;
+const finish = LEG_TIME * reachData.length;
 const within = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const ramp = n => { n = within(n, 0, 1); return n * n * (3 - 2 * n); };
 
@@ -19,23 +21,23 @@ function node(tag, css, text = '') {
   return element;
 }
 
-function makeView(stage) {
+function makeView(stage, tr) {
   const root = node('div', 'width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#213e50;color:#fff2c9;touch-action:none;user-select:none;font:700 13px/1.2 system-ui,sans-serif');
   const hud = node('div', 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:#20384c;border-bottom:2px solid #4e6873;min-height:30px;box-sizing:border-box;font-variant-numeric:tabular-nums');
   const title = node('strong', 'font-size:clamp(11px,3vw,14px);white-space:nowrap');
   const risk = node('span', 'font-size:11px;color:#f6c098;white-space:nowrap');
-  const points = node('b', 'font-size:clamp(12px,3.3vw,16px);white-space:nowrap', '0 点');
+  const points = node('b', 'font-size:clamp(12px,3.3vw,16px);white-space:nowrap', tr("0 点", "0 pts", "0分"));
   hud.append(title, risk, points);
 
   const scene = node('div', 'position:relative;flex:1;min-height:0');
   const canvas = node('canvas', 'display:block;width:100%;height:100%;image-rendering:pixelated');
-  canvas.setAttribute('aria-label', '船とその手前の白い線。流れてくる目標が線に重なる瞬間に漕ぎます');
-  const banner = node('output', 'position:absolute;left:50%;top:7px;transform:translateX(-50%);white-space:nowrap;max-width:94%;text-align:center;background:#24374de8;color:#fff3c5;border:1px solid #b9bd96;border-radius:4px;padding:4px 9px;font:800 clamp(11px,3.3vw,15px)/1.25 system-ui;pointer-events:none');
+  canvas.setAttribute('aria-label', tr("船とその手前の白い線。流れてくる目標が線に重なる瞬間に漕ぎます", "Row when the target reaches the white line in front of the boat.", "目标漂到船前的白线时划桨。"));
+  const banner = node('output', 'position:absolute;left:50%;top:7px;transform:translateX(-50%);box-sizing:border-box;max-width:94%;width:max-content;white-space:normal;text-align:center;background:#24374de8;color:#fff3c5;border:1px solid #b9bd96;border-radius:4px;padding:4px 9px;font:800 clamp(11px,3.3vw,15px)/1.25 system-ui;pointer-events:none');
   banner.setAttribute('aria-live', 'polite');
   scene.append(canvas, banner);
 
   const deck = node('div', 'padding:4px 7px 7px;background:#253c4a;flex-shrink:0;min-height:61px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:3px');
-  const hint = node('div', 'font-size:clamp(10px,2.8vw,12px);text-align:center;min-height:14px;color:#eae1c4;white-space:nowrap');
+  const hint = node('div', 'font-size:clamp(10px,2.8vw,12px);text-align:center;min-height:14px;color:#eae1c4');
   const padLine = node('div', 'display:flex;gap:6px');
   const buttonStyle = 'cursor:pointer;flex:1;min-width:0;min-height:46px;line-height:1.1;padding:3px 2px;border:2px solid #152b39;border-bottom-width:4px;border-radius:6px;font:800 clamp(12px,3.6vw,16px)/1.15 system-ui;color:#233748;touch-action:manipulation';
   const options = [0, 1].map(() => {
@@ -44,7 +46,7 @@ function makeView(stage) {
     padLine.append(button);
     return button;
   });
-  const paddle = node('button', buttonStyle + ';background:#ffe49a;border-bottom-color:#b38d51', '漕ぐ');
+  const paddle = node('button', buttonStyle + ';background:#ffe49a;border-bottom-color:#b38d51', tr("漕ぐ", "Row", "划桨"));
   paddle.type = 'button';
   padLine.append(paddle);
   const progress = node('div', 'height:3px;background:#142b3b');
@@ -57,7 +59,12 @@ function makeView(stage) {
 }
 
 export function mount(stage, api) {
-  const view = makeView(stage), controller = new AbortController(), signal = controller.signal;
+  const tr = gameText(api.lang);
+  const reaches = reachData.map(reach => ({
+    ...reach, name: tr(...reach.name), calm: tr(...reach.calm), rapid: tr(...reach.rapid),
+    cue: tr(...reach.cue), success: tr(...reach.success),
+  }));
+  const view = makeView(stage, tr), controller = new AbortController(), signal = controller.signal;
   const ctx = view.canvas.getContext('2d');
   const state = { leg: 0, side: null, locked: false, hard: false, drift: 1, score: 0, next: 0, hits: 0, localHits: 0, bold: 0, perfects: 0, rescued: 0, t: 0, flash: null, feedback: '', until: 0, cameraSide: 0, ending: false, mountain: false, duckSince: null, lift: false };
   let done = false, raf = 0, previous = 0;
@@ -66,13 +73,13 @@ export function mount(stage, api) {
 
   function setRisk(value) {
     state.drift = within(value, 0, 6);
-    view.risk.textContent = '山寄り ' + '▰'.repeat(state.drift) + '▱'.repeat(6 - state.drift);
-    view.risk.setAttribute('aria-label', '山へそれる危険 ' + state.drift + '/6');
+    view.risk.textContent = tr("山寄り ", "Drift ", "偏航 ") + '▰'.repeat(state.drift) + '▱'.repeat(6 - state.drift);
+    view.risk.setAttribute('aria-label', tr("山へそれる危険 ", "Risk of drifting into the mountain: ", "偏向山边的风险 ") + state.drift + '/6');
     view.risk.style.color = state.drift >= 4 ? '#ffb294' : '#dbc997';
   }
   function award(points) {
     state.score += points;
-    view.points.textContent = state.score + ' 点';
+    view.points.textContent = state.score + tr(" 点", " pts", "分");
   }
   function message(text, duration) {
     state.feedback = text;
@@ -86,7 +93,7 @@ export function mount(stage, api) {
       const text = (i ? '' : mark + ' ') + (hard ? reach.rapid : reach.calm) + (i ? ' ' + mark : '');
       const button = view.options[i];
       button.replaceChildren(document.createTextNode(text));
-      button.append(node('span', 'display:block;font-size:10px;line-height:1.2;font-weight:700', hard ? '急流・高得点' : '穏流・舵が安定'));
+      button.append(node('span', 'display:block;font-size:10px;line-height:1.2;font-weight:700', hard ? tr("急流・高得点", "Rapids · high score", "急流 · 高分") : tr("穏流・舵が安定", "Calm · safer", "缓流 · 更稳")));
       button.setAttribute('aria-pressed', String(state.side === i));
       button.style.background = state.side === i ? '#fff2bc' : hard ? '#ffc391' : '#a3dec9';
       button.style.borderColor = state.side === i ? '#fff3c9' : hard ? '#af7959' : '#4d9081';
@@ -99,15 +106,16 @@ export function mount(stage, api) {
     view.title.textContent = (index + 1) + '/4　' + reaches[index].name;
     view.paddle.hidden = true;
     forkButtons();
-    view.hint.textContent = '分かれ道！ 左右の行き先を選ぶ';
-    view.banner.textContent = '「左だ！」「いや、右だ！」';
+    view.hint.textContent = tr("分かれ道！ 左右の行き先を選ぶ", "River fork! Choose left or right.", "岔口到了！选左边或右边。");
+    view.banner.textContent = tr("「左だ！」「いや、右だ！」", "“Left!” “No, right!”", "“往左！”“不，往右！”");
   }
   function select(side) {
     if (state.side !== side) api.tone?.(side ? 520 : 390, .055);
     state.side = side;
     forkButtons();
     const reach = reaches[state.leg];
-    message((side === reach.fastSide ? reach.rapid : reach.calm) + ' へ舵を切る！', .9);
+    const route = side === reach.fastSide ? reach.rapid : reach.calm;
+    message(tr(`${route} へ舵を切る！`, `Heading for ${route}!`, `转向${route}！`), .9);
   }
   function lock() {
     const reach = reaches[state.leg], auto = state.side === null;
@@ -121,9 +129,9 @@ export function mount(stage, api) {
     for (const b of view.options) b.hidden = true;
     view.paddle.hidden = false;
     const bridge = state.leg === 2;
-    view.paddle.textContent = bridge ? '長押しで伏せる' : 'ひと漕ぎ！';
-    view.hint.textContent = bridge ? '橋が来たら長押し。くぐったら離そう' : reach.cue + 'の印が白線に重なったら漕ぐ';
-    message(auto ? '船頭任せで急流へ！' : (state.hard ? reach.rapid + 'に突入！' : reach.calm + 'へ進入！'), .85);
+    view.paddle.textContent = bridge ? tr("長押しで伏せる", "Hold to duck", "按住俯身") : tr("ひと漕ぎ！", "Row!", "划桨！");
+    view.hint.textContent = bridge ? tr("橋が来たら長押し。くぐったら離そう", "Hold before the bridge. Release once you’re through.", "桥快到了，按住俯身，过桥后松开。") : tr(`${reach.cue}の印が白線に重なったら漕ぐ`, `Row when the ${reach.cue} reaches the white line.`, `${reach.cue}标记与白线重合时划桨。`);
+    message(auto ? tr("船頭任せで急流へ！", "The crew chose the rapids!", "船夫把船驶进了急流！") : (state.hard ? tr(`${reach.rapid}に突入！`, `Into ${reach.rapid}!`, `冲进${reach.rapid}！`) : tr(`${reach.calm}へ進入！`, `Entering ${reach.calm}!`, `驶入${reach.calm}！`)), .85);
   }
   function judge(grade) {
     const reach = reaches[state.leg];
@@ -133,18 +141,18 @@ export function mount(stage, api) {
       const amount = state.hard ? (grade === 2 ? 200 : 125) : (grade === 2 ? 110 : 75);
       state.hits++; state.localHits++; if (grade === 2) state.perfects++;
       award(amount);
-      label = (grade === 2 ? 'ぴったり！' : reach.success + '！') + ' +' + amount;
+      label = (grade === 2 ? tr("ぴったり！", "Perfect!", "正好！") : reach.success + tr('！', '!', '！')) + ' +' + amount;
       api.tone?.(grade === 2 ? 720 : 510, .08);
     } else {
       setRisk(state.drift + (state.hard ? 2 : 1));
-      label = state.leg === 2 ? '橋にひっかかった！' : grade === -1 ? '早すぎた！ 船が山側へ…' : '流された！ 船が山側へ…';
+      label = state.leg === 2 ? tr("橋にひっかかった！", "Hit the bridge!", "撞到桥了！") : grade === -1 ? tr("早すぎた！ 船が山側へ…", "Too soon! Drifting inland…", "太早了！船偏向山边……") : tr("流された！ 船が山側へ…", "Swept toward the mountain!", "船被水流推向山边！");
       api.tone?.(170, .12);
     }
     state.flash = { time: state.t, hit: grade > 0, leg: state.leg };
     if (state.next === 3 && state.localHits === 3) {
       const bonus = state.hard ? 200 : 100;
       award(bonus); setRisk(state.drift - 1); state.rescued++;
-      label = '三連続成功！ 航路ボーナス +' + bonus;
+      label = tr("三連続成功！ 航路ボーナス +", "Three in a row! Bonus +", "连续成功三次！航线奖励 +") + bonus;
     }
     message(label, state.next === 3 ? .95 : .76);
   }
@@ -152,7 +160,7 @@ export function mount(stage, api) {
     if (state.next >= 3) return;
     const reach = reaches[state.leg], local = state.t - state.leg * LEG_TIME;
     const delta = local - reach.times[state.next], ok = state.hard ? .29 : .52;
-    if (delta < -.9) { message('まだ先！ 白線でひと漕ぎ', .42); return; }
+    if (delta < -.9) { message(tr("まだ先！ 白線でひと漕ぎ", "Wait for the white line!", "再等等，到白线再划！"), .42); return; }
     if (delta < -ok) { judge(-1); return; }
     const tight = state.hard ? .13 : .24;
     if (delta <= ok) judge(Math.abs(delta) <= tight ? 2 : 1);
@@ -163,7 +171,7 @@ export function mount(stage, api) {
     judge(state.duckSince !== null && !state.lift && lead >= .12 ? (onTime ? 2 : 1) : 0);
     if (state.duckSince !== null) {
       state.lift = true;
-      view.paddle.textContent = 'くぐった！ 指を離す';
+      view.paddle.textContent = tr("くぐった！ 指を離す", "Clear! Release now", "过去了！可以松开了");
     }
   }
   function rise() {
@@ -174,14 +182,14 @@ export function mount(stage, api) {
       if (delta >= -.06 && state.t - state.duckSince >= .20) passBridge();
     }
     state.duckSince = null; state.lift = false;
-    if (!done && !state.ending && state.leg === 2 && state.locked) view.paddle.textContent = '長押しで伏せる';
+    if (!done && !state.ending && state.leg === 2 && state.locked) view.paddle.textContent = tr("長押しで伏せる", "Hold to duck", "按住俯身");
   }
   function endScene() {
     state.ending = true;
     state.mountain = state.drift >= 4;
-    view.title.textContent = state.mountain ? '終着　雲見山' : '終着　灯籠港';
-    view.banner.textContent = state.mountain ? 'あれっ、ここは山のてっぺん！' : '全員の舵が合った！ 灯籠港へ';
-    view.hint.textContent = state.mountain ? '船頭たちは頂上でひと休み' : '町のみんなが船をお出迎え';
+    view.title.textContent = state.mountain ? tr("終着　雲見山", "Mt. Kumomi", "终点 · 云见山") : tr("終着　灯籠港", "Lantern Port", "终点 · 灯笼港");
+    view.banner.textContent = state.mountain ? tr("あれっ、ここは山のてっぺん！", "How did we reach the summit?!", "咦，怎么到了山顶！") : tr("全員の舵が合った！ 灯籠港へ", "All in sync! Lantern Port ahead", "合力掌舵，抵达灯笼港！");
+    view.hint.textContent = state.mountain ? tr("船頭たちは頂上でひと休み", "The crew rests on the summit.", "船夫们在山顶休息。") : tr("町のみんなが船をお出迎え", "The town welcomes you home.", "全镇的人都来迎接你们。");
     view.options.forEach(b => { b.hidden = true; });
     view.paddle.hidden = true;
   }
@@ -202,7 +210,10 @@ export function mount(stage, api) {
     }
     if (t >= finish + END_SCENE) {
       done = true;
-      api.end({ score: state.score, detail: (state.mountain ? 'まさかの登頂！' : '灯籠港に到着！') + '　成功 ' + state.hits + '/12 回・急流 ' + state.bold + '/4 区間' });
+      api.end(gameResult(api.lang, state.score,
+        `${state.mountain ? 'まさかの登頂！' : '灯籠港に到着！'}　成功 ${state.hits}/12 回・急流 ${state.bold}/4 区間`,
+        `${state.mountain ? 'You reached the summit!' : 'Welcome to Lantern Port!'} You made ${state.hits} of 12 moves on time and took the rapids on ${state.bold} of 4 stretches.`,
+        `${state.mountain ? '居然到山顶了！' : '到达灯笼港！'}操作成功${state.hits}/12次，选择急流${state.bold}/4段。`));
     }
   }
   function now() {
@@ -215,7 +226,7 @@ export function mount(stage, api) {
     else if (state.locked && state.leg === 2 && state.next < 3) {
       if (state.duckSince === null) {
         state.duckSince = state.t;
-        view.paddle.textContent = '伏せて通過中…';
+        view.paddle.textContent = tr("伏せて通過中…", "Ducking…", "俯身通过中……");
         api.tone?.(285, .045);
       }
     } else if (state.locked) stroke();
@@ -273,9 +284,9 @@ export function mount(stage, api) {
     state.cameraSide += (side - state.cameraSide) * Math.min(1, dt * 5);
     if (!state.ending && state.until <= t) {
       const reach = reaches[state.leg];
-      if (!state.locked) view.banner.textContent = state.side === null ? '「左だ！」「いや、右だ！」' : '行き先はまだ変えられる';
-      else if (state.next < 3) view.banner.textContent = (state.hard ? '急流' : '穏流') + ' ・ ' + reach.cue + ' ' + (state.next + 1) + '/3';
-      else view.banner.textContent = '次の景色へ…';
+      if (!state.locked) view.banner.textContent = state.side === null ? tr("「左だ！」「いや、右だ！」", "“Left!” “No, right!”", "“往左！”“不，往右！”") : tr("行き先はまだ変えられる", "You can still change course.", "还可以换航线");
+      else if (state.next < 3) view.banner.textContent = (state.hard ? tr("急流", "Rapids", "急流") : tr("穏流", "Calm", "缓流")) + ' ・ ' + reach.cue + ' ' + (state.next + 1) + '/3';
+      else view.banner.textContent = tr("次の景色へ…", "Downstream…", "驶向下一段……");
     }
     if (!state.ending && state.locked && state.next < 3) {
       const distance = Math.abs(t - state.leg * LEG_TIME - reaches[state.leg].times[state.next]);
@@ -293,7 +304,7 @@ export function mount(stage, api) {
 function render(view, ctx, s) {
   const w = Math.max(176, Math.round(view.scene.clientWidth * .66)), h = Math.max(106, Math.round(view.scene.clientHeight * .66));
   if (view.canvas.width !== w || view.canvas.height !== h) { view.canvas.width = w; view.canvas.height = h; }
-  const reach = reaches[s.leg], t = s.t, local = t - s.leg * LEG_TIME;
+  const reach = reachData[s.leg], t = s.t, local = t - s.leg * LEG_TIME;
   const horizon = h * .33, waterHeight = h - horizon;
   const box = (x, y, width, height, color) => {
     ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(width), Math.ceil(height));

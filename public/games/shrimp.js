@@ -1,3 +1,5 @@
+import {playText} from '../intl/play-b.js';
+
 // Pearls and eddies follow the center current. Clinging to the bank lets them pass.
 const course = ['pearl','eddy','pearl','pearl','eddy','eddy','pearl','eddy','pearl','pearl','eddy','pearl','eddy','eddy','pearl','pearl'];
 const times = course.map((_,i)=>2.2+i*1.33+(i%3===1?.16:0));
@@ -8,25 +10,26 @@ const sprite=[
   '.roor..ooyyoooyyyooooood.','..roor.ooyyooyyooooddd...','...rooooooooyyood........',
   '....rryoooooood.r.r.r....','......rrrrrrr....r.r.r...','........r..r.............'];
 export function mount(stage,api) {
+  const t = playText('shrimp', api.lang);
   const shell=document.createElement('div');
   shell.style.cssText='position:relative;display:flex;flex-direction:column;width:100%;height:100%;background:#244c60;overflow:hidden;touch-action:none;user-select:none;';
   const hud=document.createElement('div');hud.style.cssText='display:flex;justify-content:space-between;gap:4px;align-items:center;background:#193f50;color:#fff1c8;padding:6px 10px;border-bottom:3px solid #427d88;font:bold 14px system-ui;';
   const left=document.createElement('span'),meter=document.createElement('span'),points=document.createElement('span');
   hud.append(left,meter,points);
   const area=document.createElement('div');area.style.cssText='position:relative;flex:1;min-height:0;overflow:hidden;';
-  const canvas=document.createElement('canvas');canvas.setAttribute('aria-label','上から流れてくる真珠は川で受け取り、渦は岸につかまって避ける');canvas.style.cssText='width:100%;height:100%;display:block;image-rendering:pixelated;';
+  const canvas=document.createElement('canvas');canvas.setAttribute('aria-label',t('help'));canvas.style.cssText='width:100%;height:100%;display:block;image-rendering:pixelated;';
   const notice=document.createElement('output');notice.style.cssText='position:absolute;bottom:6px;width:100%;color:#fff5c5;font:bold 15px system-ui;text-shadow:2px 2px #25475c,-1px -1px #25475c;text-align:center;pointer-events:none;';
   area.append(canvas,notice);
-  const button=document.createElement('button');button.type='button';button.setAttribute('aria-label','長押しで岩につかまる。スペースにも対応');
+  const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',t('holdHelp'));
   button.style.cssText='margin:6px 8px 8px;min-height:43px;flex:0 0 auto;background:#ffd58d;border:2px solid #293b45;border-bottom:4px solid #ac775e;color:#34434a;border-radius:5px;font:bold 16px system-ui;touch-action:none;';
   shell.append(hud,area,button);stage.replaceChildren(shell);
   const ctx=canvas.getContext('2d'), listeners=new AbortController(), signal=listeners.signal;
   let active=true, elapsed=0, last=0, next=0, x=.47, score=0, streak=0, pearls=0, safe=0, raf, pointerId=null, keyboard=false;
-  let feedback='川に流れたまま真珠を拾おう',since=0,flash=0;
+  let feedback=t('prompt'),since=0,flash=0;
   const bankX=.78,riverX=.47;
   function holding(){return pointerId!==null||keyboard;}
   function updateButton(){
-    button.textContent=holding()?'岩につかまった · 離すと川へ':'長押しで岩につかまる';
+    button.textContent=t(holding()?'latched':'grab');
     button.style.background=holding()?'#a3d9ad':'#ffd58d';button.setAttribute('aria-pressed',String(holding()));
   }
   function down(e){if(!active||pointerId!==null||e.button!==0)return;e.preventDefault();pointerId=e.pointerId;shell.setPointerCapture?.(pointerId);updateButton();}
@@ -42,13 +45,13 @@ export function mount(stage,api) {
     if(matched){
       const base=pearl?100:80;if(pearl)pearls++;else safe++;
       streak++;const bonus=streak%4===0?50:0;score+=base+bonus;
-      feedback=(pearl?'真珠をつかまえた！':'渦をやりすごした！')+' +'+(base+bonus);
-      if(bonus)feedback+='（連続）';
+      feedback=t(pearl?'catch':'dodge')+' +'+(base+bonus);
+      if(bonus)feedback+=t('combo');
       api.tone?.(pearl?730:470,.08);
     } else {
-      streak=0;feedback=pearl?'真珠が流れていった…':'ぐるぐる…！';if(!pearl)flash=.5;api.tone?.(165,.09);
+      streak=0;feedback=t(pearl?'miss':'swirl');if(!pearl)flash=.5;api.tone?.(165,.09);
     }
-    since=elapsed;points.textContent=score+' 点';meter.textContent='真珠 '+pearls+'/9';next++;
+    since=elapsed;points.textContent=t('points',score);meter.textContent=t('pearls',pearls);next++;
   }
   function draw(){
     const w=Math.max(172,Math.round(area.clientWidth*.60)),h=Math.max(100,Math.round(area.clientHeight*.6));
@@ -107,11 +110,11 @@ export function mount(stage,api) {
     if(!active)return;if(!last)last=ms;const dt=Math.min(.08,(ms-last)/1000);last=ms;elapsed+=dt;
     x+=((holding()?bankX:riverX)-x)*Math.min(1,dt*8);flash=Math.max(0,flash-dt);
     if(next<course.length&&elapsed>=times[next])evaluate();
-    if(elapsed>=finish){active=false;api.end({score,detail:'真珠 '+pearls+'/9 個 ・ 渦を回避 '+safe+'/7 回'});return;}
-    left.textContent='残り '+Math.ceil(finish-elapsed)+' 秒';
-    notice.textContent=elapsed-since<1.25?feedback:(holding()?'岩につかまり中':'川の真ん中を漂い中');
+    if(elapsed>=finish){active=false;api.end({score,...t.result('result',pearls,safe)});return;}
+    left.textContent=t('time',Math.ceil(finish-elapsed));
+    notice.textContent=elapsed-since<1.25?feedback:t(holding()?'holding':'drifting');
     draw();raf=requestAnimationFrame(frame);
   }
-  updateButton();points.textContent='0 点';meter.textContent='真珠 0/9';raf=requestAnimationFrame(frame);
+  updateButton();points.textContent=t('points',0);meter.textContent=t('pearls',0);raf=requestAnimationFrame(frame);
   return ()=>{active=false;cancelAnimationFrame(raf);listeners.abort();shell.remove();};
 }

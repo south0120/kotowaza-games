@@ -1,10 +1,12 @@
 // The build embeds the public directory here. The dev server reads those files live.
 const embeddedFiles = null;
 
-const gameIds = new Set([
-  'eye', 'dog', 'fruit', 'stone', 'cooks', 'beans', 'boat',
-  'brush', 'tails', 'rabbits', 'detour', 'nest', 'frog', 'shrimp',
-]);
+// Each plot in Fruit permits at most 19 harvests before the 60-second deadline.
+const scoreCeilings = {
+  eye: 500, dog: 100000, fruit: 13300, stone: 2147483647, cooks: 2400, beans: 3000, boat: 3200,
+  brush: 500, tails: 1280, rabbits: 1500, detour: 900, nest: 1000, frog: 1500, shrimp: 1660,
+  korea: 2200, india: 900, germany: 900, italy: 480, brazil: 2700, usa: 1350,
+};
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const textHeaders = { 'content-type': 'text/plain; charset=utf-8' };
 const response = (body, status=200, headers={}) => Response.json(body, {
@@ -61,7 +63,7 @@ async function scores(request, env, url) {
   let results;
   if(request.method==='GET') {
     const game=url.searchParams.get('game');
-    if(!gameIds.has(game))return response({error:'種目を確認してください。'},400);
+    if(!Object.hasOwn(scoreCeilings, game))return response({error:'種目を確認してください。'},400);
     ({results}=await leaders(db,game,bucket).all());
   }else if(request.method==='POST'){
     if(request.headers.get('sec-fetch-site')==='cross-site')return response({error:'ゲーム画面から登録してください。'},403);
@@ -71,15 +73,13 @@ async function scores(request, env, url) {
     const data=await parseScore(request);
     if(!data || typeof data!=='object'||Array.isArray(data))return response({error:'記録の形式を確認してください。'},400);
     const {game,score,player}=data;
-    if(!gameIds.has(game)) return response({error:'種目を確認してください。'},400);
+    if(typeof game !== 'string' || !Object.hasOwn(scoreCeilings, game)) return response({error:'種目を確認してください。'},400);
     const name=typeof data.name==='string'?data.name.trim().normalize('NFC'):'';
     if(!name || [...name].length>12 || /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(name)){
       return response({error:'名前は1〜12文字で入力してください。'},400);
     }
     if(typeof player!=='string'||!uuid.test(player))return response({error:'プレイヤーIDを確認してください。'},400);
-    // Fruit has seven plots, each with at most 19 harvests before the 60-second deadline.
-    const ceilings={eye:500,dog:100000,fruit:13300,stone:2147483647,cooks:2400,beans:3000,boat:3200,brush:500,tails:1280,rabbits:1500,detour:900,nest:1000,frog:1500,shrimp:1660};
-    const ceiling=ceilings[game];
+    const ceiling=scoreCeilings[game];
     if(!Number.isSafeInteger(score)||score<0||score>ceiling)return response({error:'スコアを確認してください。'},400);
     const records=await db.batch([
       saveBest(db,game,'all',player.toLowerCase(),name,score),

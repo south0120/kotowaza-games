@@ -1,3 +1,5 @@
+import {playText} from '../intl/play-b.js';
+
 const sprites = {
   '気球': [
     '.....rrrrr.....','...rryrryrrr...','..rryrrryrryr..','.rryrrryrrryrr.',
@@ -17,6 +19,7 @@ function shuffle(list) {
   return list;
 }
 export function mount(stage,api) {
+  const t = playText('frog', api.lang);
   const screen=document.createElement('div');
   screen.style.cssText='width:100%;height:100%;display:flex;flex-flow:column;overflow:hidden;background:#344554;color:#fff1cb;touch-action:none;font:bold 14px system-ui;';
   const hud=document.createElement('div');
@@ -24,7 +27,7 @@ export function mount(stage,api) {
   const left=document.createElement('span'),clockText=document.createElement('span'),points=document.createElement('span');
   hud.append(left,clockText,points);
   const area=document.createElement('div');area.style.cssText='position:relative;flex:1;min-height:0;overflow:hidden;';
-  const canvas=document.createElement('canvas');canvas.style.cssText='width:100%;height:100%;display:block;image-rendering:pixelated;';canvas.setAttribute('aria-label','井戸の丸窓を横切るものを見て、下の答えを選ぶ');
+  const canvas=document.createElement('canvas');canvas.style.cssText='width:100%;height:100%;display:block;image-rendering:pixelated;';canvas.setAttribute('aria-label',t('help'));
   const note=document.createElement('output');note.style.cssText='position:absolute;bottom:5px;left:10%;width:80%;text-align:center;color:#fff1cf;font:bold 14px system-ui;text-shadow:1px 2px #263445;';
   area.append(canvas,note);
   const bar=document.createElement('div');bar.style.cssText='display:flex;gap:5px;padding:6px 7px 9px;background:#293c48;';
@@ -40,17 +43,17 @@ export function mount(stage,api) {
   function setup() {
     elapsed=0;rest=0;const other=shuffle(keys.filter(k=>k!==deck[idx]));
     choices=shuffle([deck[idx],...other.slice(0,2)]);buttons.forEach((b,j)=>{
-      b.textContent=(j+1)+' '+choices[j]; b.disabled=false;b.style.background='#f8e5b9';
+      b.textContent=(j+1)+' '+t(choices[j]); b.disabled=false;b.style.background='#f8e5b9';
     });
-    left.textContent='第 '+(idx+1)+' / 5 問';points.textContent=score+' 点';note.textContent='井戸の上を通ったのは？';
+    left.textContent=t('round',idx+1);points.textContent=t('points',score);note.textContent=t('prompt');
   }
   function answer(j) {
     if(!active||rest>0)return;
     const hit=choices[j]===deck[idx], value=hit?(elapsed<=2?300:200):0;
     score+=value;if(hit)correct++;
     buttons.forEach((b,k)=>{b.disabled=true;if(choices[k]===deck[idx])b.style.background='#a8d6aa';else if(j===k)b.style.background='#efa990';});
-    note.textContent=hit?'正解！ '+deck[idx]+'  +'+value:'正体は「'+deck[idx]+'」！';
-    points.textContent=score+' 点';api.tone?.(hit?680:220,.1);rest=.95;
+    note.textContent=hit?t('correct',t(deck[idx]),value):t('reveal',t(deck[idx]));
+    points.textContent=t('points',score);api.tone?.(hit?680:220,.1);rest=.95;
   }
   function key(e) {
     if(!['1','2','3'].includes(e.key)||e.repeat||e.target.closest?.('input,select,textarea'))return;
@@ -94,9 +97,9 @@ export function mount(stage,api) {
   }
   function frame(ms) {
     if(!active)return;if(!last)last=ms;const dt=Math.min(.08,(ms-last)/1000);last=ms;
-    if(rest>0){rest-=dt;if(rest<=0){if(idx===4){active=false;api.end({score,detail:'正解 '+correct+'/5 問'});return;}idx++;setup();}}
+    if(rest>0){rest-=dt;if(rest<=0){if(idx===4){active=false;api.end({score,...t.result('result',correct)});return;}idx++;setup();}}
     else {elapsed+=dt;if(elapsed>=maxTime)answer(-1);}
-    clockText.textContent='残り '+Math.max(0,Math.ceil(maxTime-elapsed))+' 秒';
+    clockText.textContent=t('time',Math.max(0,Math.ceil(maxTime-elapsed)));
     draw();raf=requestAnimationFrame(frame);
   }
   setup();window.addEventListener('keydown',key);raf=requestAnimationFrame(frame);
