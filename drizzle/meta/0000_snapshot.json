@@ -1,0 +1,27 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "604fd39f-831f-46ce-944e-9b5f94470679",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "tables": {
+    "best_scores": {
+      "name": "best_scores",
+      "columns": {
+        "game": {"name":"game","type":"text","primaryKey":false,"notNull":true,"autoincrement":false},
+        "period": {"name":"period","type":"text","primaryKey":false,"notNull":true,"autoincrement":false},
+        "player": {"name":"player","type":"text","primaryKey":false,"notNull":true,"autoincrement":false},
+        "name": {"name":"name","type":"text","primaryKey":false,"notNull":true,"autoincrement":false},
+        "score": {"name":"score","type":"integer","primaryKey":false,"notNull":true,"autoincrement":false}
+      },
+      "indexes": {"scores_by_game_period":{"name":"scores_by_game_period","columns":["game","period","score"],"isUnique":false}},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {"best_scores_game_period_player_pk":{"name":"best_scores_game_period_player_pk","columns":["game","period","player"]}},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {"schemas":{},"tables":{},"columns":{}},
+  "internal": {"indexes":{}}
+}
