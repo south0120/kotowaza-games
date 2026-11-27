@@ -77,7 +77,8 @@ async function scores(request, env, url) {
       return response({error:'名前は1〜12文字で入力してください。'},400);
     }
     if(typeof player!=='string'||!uuid.test(player))return response({error:'プレイヤーIDを確認してください。'},400);
-    const ceilings={eye:500,dog:100000,fruit:600,stone:2147483647,cooks:2400,beans:3000,boat:3200,brush:500,tails:1280,rabbits:1500,detour:900,nest:1000,frog:1500,shrimp:1660};
+    // Fruit has seven plots, each with at most 19 harvests before the 60-second deadline.
+    const ceilings={eye:500,dog:100000,fruit:13300,stone:2147483647,cooks:2400,beans:3000,boat:3200,brush:500,tails:1280,rabbits:1500,detour:900,nest:1000,frog:1500,shrimp:1660};
     const ceiling=ceilings[game];
     if(!Number.isSafeInteger(score)||score<0||score>ceiling)return response({error:'スコアを確認してください。'},400);
     const records=await db.batch([

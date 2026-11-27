@@ -1,5 +1,7 @@
 const duration = 45;
-const routes = [0,-1,-1,0,1,0,-1,0,1,1,0,-1,0,1,0,-1];
+const lanes = [-1,0,1];
+const luckValue = 350;
+const luckDuration = .55;
 const shops = [
   ['茶','#ead3a1','#4a7265','#56967f'], ['湯','#ddbdac','#536982','#6b90a1'],
   ['そば','#e7ba91','#885642','#be694f'], ['本','#e4caac','#675d77','#8c819b']
@@ -15,24 +17,39 @@ const dog = [
 const fur={k:'#463347',t:'#d88b49',o:'#eead66',c:'#ffe7b1',p:'#b97370',r:'#b4403c',y:'#ffd36d'};
 
 function makeCourse() {
-  const list=[];
-  for(let i=0;1.65+i*1.16<duration-0.55;i++){
-    const at=1.65+i*1.16, lane=routes[i%routes.length];
-    list.push({at,lane,treat:true});
-    if(i===0) continue;
-    const others=[-1,0,1].filter(x=>x!==lane);
-    const j=Math.floor(i/2)%2;
-    list.push({at,lane:others[j]});
-    if(i>8 && i%6===2) list.push({at,lane:others[1-j]});
+  const luckyAfter=[3,12,21].map(start=>start+Math.floor(Math.random()*5));
+  const doubles=[6,10,14,18,22,26].map(start=>start+Math.floor(Math.random()*4));
+  const repeatedKind=Math.random()<.5?'treat':'coin';
+  const differentAt=Math.floor(Math.random()*3);
+  const waves=[], fortunes=[];
+  for(let i=0;i<30;i++){
+    const at=2.2+i*1.25+fortunes.length*2+(Math.random()-.5)*.14;
+    const warning=1.20-.28*i/29+Math.random()*.08;
+    waves.push({at,warning,double:doubles.includes(i),side:Math.random()<.5?-1:1});
+    if(luckyAfter.includes(i)){
+      const kind=fortunes.length===differentAt?(repeatedKind==='treat'?'coin':'treat'):repeatedKind;
+      fortunes.push({at:at+.82+Math.random()*.18,side:Math.random()<.5?-1:1,kind});
+    }
   }
-  return list;
+  return {waves,fortunes};
+}
+
+function chooseDanger(wave,lane){
+  const other=lanes.filter(x=>x!==lane);
+  if(!wave.double){
+    return [Math.random()<.62?lane:other[Math.floor(Math.random()*other.length)]];
+  }
+  // Even a two-stick wave leaves an escape one lane change away at reveal.
+  const nearby=other.filter(x=>Math.abs(x-lane)===1);
+  const safe=nearby[Math.floor(Math.random()*nearby.length)];
+  return lanes.filter(x=>x!==safe);
 }
 
 export function mount(stage,api){
   const canvas=document.createElement('canvas');
   canvas.style.cssText='width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated;';
   canvas.tabIndex=0;
-  canvas.setAttribute('aria-label','商店街ラン。画面の左右をタップかスワイプ、または矢印キーで移動。棒を避け、骨のおやつを集めよう。');
+  canvas.setAttribute('aria-label','商店街ラン。画面の左右をタップかスワイプ、または矢印キーで移動。転がり込む棒を避けよう。');
   stage.append(canvas);
   const ctx=canvas.getContext('2d'), course=makeCourse();
   const img=document.createElement('canvas');
@@ -42,7 +59,7 @@ export function mount(stage,api){
     if(fur[v]) { pixel.fillStyle=fur[v]; pixel.fillRect(x,y,1,1); }
   }));
   let h=400, horizon=110, ground=340, t=0, prev=null, raf=0, running=true;
-  let lane=0, pos=0, score=0, chain=0, treats=0, hits=0, stumble=0, popup, pointer;
+  let lane=0, pos=0, score=0, chain=0, dodges=0, treats=0, coins=0, hits=0, stumble=0, popup, pointer;
   const events=new AbortController();
   const on=(node,e,f)=>node.addEventListener(e,f,{signal:events.signal});
   const resize=()=>{
@@ -150,29 +167,51 @@ export function mount(stage,api){
     rect(lx-4*ls,ly-7*ls,9*ls,6*ls,'#ed8465');rect(lx-2*ls,ly+2*ls,5*ls,2*ls,'#6f5049');
   }
 
-  function object(ev){
-    const z=ev.at-t,s=scale(z),[x,y]=p(ev.lane*79,z);
+  function stick(wave,target){
+    const z=wave.at-t,s=scale(z),[x,y]=p(target*79,z);
+    const entering=Math.max(0,1-(wave.warning-z)/.24),side=target||wave.side;
     ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-    if(!ev.treat){
-      poly([[-30,2],[25,4],[32,1],[-25,-1]],'#756b6b');
-      poly([[-32,-5],[23,-18],[30,-16],[32,-11],[-25,1],[-32,0]],'#4d3b40');
-      poly([[-29,-5],[24,-16],[28,-14],[-26,-1]],'#b7804e');
-      poly([[-22,-6],[-17,-7],[-15,-2],[-20,-1]],'#f7d38e');
-      poly([[13,-13],[18,-14],[20,-9],[15,-8]],'#f7d38e');
-      poly([[-4,-10],[-11,-18],[-7,-20],[0,-11]],'#694c45');
-      rect(-11,-20,5,3,'#d59a65');
-    }else{
-      poly([[-12,0],[-7,-2],[7,-2],[12,0],[7,2],[-7,2]],'#8a7770');
-      ctx.translate(0,Math.sin(t*5+ev.at)*1.5-15);
-      const bone=[[-12,-3],[-10,-6],[-6,-6],[-3,-2],[4,-4],[5,-8],[10,-10],[13,-7],[12,-3],[15,-1],[14,3],[10,5],[6,2],[-2,4],[-4,8],[-8,9],[-11,6],[-10,3],[-13,1]];
-      poly(bone,'#724b36');ctx.scale(.82,.82);poly(bone,'#f8ba4f');
-      poly([[-9,-3],[-6,-4],[-3,-1],[6,-4],[7,-7],[10,-7],[8,-2],[-4,2]],'#fff0ad');
-    }
+    ctx.translate(side*20*entering,0);
+    poly([[-30,2],[25,4],[32,1],[-25,-1]],'#756b6b');
+    ctx.translate(0,-7*Math.sin(entering*Math.PI));
+    ctx.rotate(side*entering*.55);
+    poly([[-32,-5],[23,-18],[30,-16],[32,-11],[-25,1],[-32,0]],'#4d3b40');
+    poly([[-29,-5],[24,-16],[28,-14],[-26,-1]],'#b7804e');
+    poly([[-22,-6],[-17,-7],[-15,-2],[-20,-1]],'#f7d38e');
+    poly([[13,-13],[18,-14],[20,-9],[15,-8]],'#f7d38e');
+    poly([[-4,-10],[-11,-18],[-7,-20],[0,-11]],'#694c45');
+    rect(-11,-20,5,3,'#d59a65');
     ctx.restore();
+  }
+  function shopGift(gift){
+    const f=(t-gift.at)/luckDuration;
+    const startX=160+gift.side*166, endX=160+pos*79;
+    const y=ground-49-(1-f)*(ground-horizon)*.30-26*Math.sin(f*Math.PI);
+    ctx.save();ctx.translate(startX+(endX-startX)*f,y);
+    ctx.rotate(gift.side*(1-f)*2.4);ctx.scale(.7+f*.3,.7+f*.3);
+    const bone=[[-12,-3],[-10,-6],[-6,-6],[-3,-2],[4,-4],[5,-8],[10,-10],[13,-7],[12,-3],[15,-1],[14,3],[10,5],[6,2],[-2,4],[-4,8],[-8,9],[-11,6],[-10,3],[-13,1]];
+    poly(bone,'#724b36');ctx.scale(.82,.82);poly(bone,'#f8ba4f');
+    poly([[-9,-3],[-6,-4],[-3,-1],[6,-4],[7,-7],[10,-7],[8,-2],[-4,2]],'#fff0ad');
+    rect(-18,-10,3,3,'#fff1ad');rect(17,5,3,3,'#fff1ad');ctx.restore();
+  }
+  function foundCoin(event){
+    const f=(t-event.at)/luckDuration;
+    const x=event.foundX+(160+pos*79-event.foundX)*f+event.side*21;
+    const y=ground-8-42*Math.sin(f*Math.PI*.62);
+    ctx.save();ctx.translate(x,y);ctx.rotate(-.32);
+    ctx.scale(.55+.45*Math.sin(f*Math.PI),.7+.3*f);
+    const oval=[[-5,-11],[4,-11],[8,-7],[8,6],[4,11],[-4,11],[-8,7],[-8,-6]];
+    poly(oval,'#74502d');ctx.scale(.80,.84);poly(oval,'#ffcd56');
+    for(let line=-6;line<=6;line+=4)rect(-4,line,8,2,'#c98138');
+    rect(-5,-6,2,10,'#ffed9a');ctx.restore();
+    const spread=12+f*8;
+    text('✦',x-spread,y-2,9,'#fff3bd');text('✦',x+spread,y-8,7,'#fff3bd');
   }
   function shiba(){
     const x=160+pos*79,step=Math.sin(t*16),hit=t<stumble;
     ctx.save();ctx.translate(Math.round(x),ground);
+    const size=Math.min(1,(ground-horizon)/144);
+    ctx.scale(size,size);
     poly([[-23,0],[-13,-4],[14,-4],[23,0],[15,3],[-14,3]],'#736970');
     if(hit)ctx.rotate(Math.sin(t*27)*.11);
     const stride=hit?1:Math.round(step*3);
@@ -189,7 +228,7 @@ export function mount(stage,api){
     rect(240,7,73,24,'#4c4047');rect(242,9,69,20,'#f7e5bf');
     text('残り',248,20,9,'#71564b','left');text(Math.max(0,Math.ceil(duration-t))+'秒',306,20,12,'#3e363e','right');
     if(popup && t<popup.until){
-      const x=160+popup.lane*79,y=ground-63-(1-(popup.until-t)/.65)*8;
+      const x=160+popup.lane*79,y=ground-63-(t-popup.since)*11;
       text(popup.str,x+1,y+1,12,'#50434a');text(popup.str,x,y,12,popup.color);
     }
     for(const [x,dir] of [[15,-1],[305,1]])poly([[x+4*dir,h-15],[x-3*dir,h-20],[x-3*dir,h-10]],'#f7deb7');
@@ -201,32 +240,47 @@ export function mount(stage,api){
       const z=i*1.62-t;
       if(z+1.42>=-.51)order.push({z,render:()=>{building(-1,z,i);building(1,z,i);}});
     }
-    for(const ev of course){
-      const z=ev.at-t;
-      if(!ev.used && z>0 && z<9)order.push({z,render:()=>object(ev)});
+    for(const wave of course.waves){
+      if(wave.lanes && !wave.done){
+        order.push({z:wave.at-t,render:()=>wave.lanes.forEach(target=>stick(wave,target))});
+      }
     }
     order.sort((a,b)=>b.z-a.z).forEach(o=>o.render());
-    shiba();hud();
+    shiba();
+    for(const fortune of course.fortunes){
+      if(t<fortune.at || fortune.received)continue;
+      if(fortune.kind==='treat')shopGift(fortune);
+      else foundCoin(fortune);
+    }
+    hud();
   }
   function update(dt){
     pos+=(lane-pos)*(1-Math.exp(-dt*18));
-    for(const ev of course){
-      if(ev.used || t<ev.at)continue;
-      ev.used=true;
-      if(Math.abs(pos-ev.lane)>.48){
-        if(ev.treat)chain=0;
-        continue;
-      }
-      if(ev.treat){
+    for(const wave of course.waves){
+      if(wave.done || t<wave.at-wave.warning)continue;
+      if(!wave.lanes)wave.lanes=chooseDanger(wave,lane);
+      if(t<wave.at)continue;
+      wave.done=true;
+      if(wave.lanes.every(target=>Math.abs(pos-target)>.48)){
         const gain=100+Math.min(chain,5)*10;
-        score+=gain;treats++;chain++;
-        popup={lane:ev.lane,str:'+'+gain,color:'#ffdf76',until:t+.65};
+        score+=gain;dodges++;chain++;
+        popup={lane,str:'+'+gain,color:'#ffdf76',since:t,until:t+.60};
         api.tone?.(560+Math.min(chain,5)*50,.07);
       }else{
         hits++;chain=0;stumble=t+.56;
-        popup={lane:ev.lane,str:'ゴツン！',color:'#fff0cb',until:t+.65};
+        popup={lane,str:'ゴツン！',color:'#fff0cb',since:t,until:t+.60};
         api.tone?.(125,.12);
       }
+    }
+    for(const fortune of course.fortunes){
+      if(fortune.received || t<fortune.at)continue;
+      if(fortune.foundX===undefined)fortune.foundX=160+pos*79;
+      if(t<fortune.at+luckDuration)continue;
+      fortune.received=true;score+=luckValue;
+      const isTreat=fortune.kind==='treat';
+      if(isTreat)treats++;else coins++;
+      popup={lane,str:(isTreat?'おすそわけ！':'小判発見！')+' +'+luckValue,color:'#ffe574',since:t,until:t+1.05};
+      api.tone?.(isTreat?940:1120,.16);
     }
   }
   function tick(now){
@@ -235,7 +289,7 @@ export function mount(stage,api){
     if(!document.hidden){t=Math.min(duration,t+dt);update(dt);draw();}
     if(t>=duration){
       running=false;
-      api.end({score,detail:'おやつ '+treats+'個、棒にぶつかった回数 '+hits+'回。商店街を走りきった！'});
+      api.end({score,detail:'回避 '+dodges+'回、衝突 '+hits+'回。金のおやつ'+treats+'個と小判'+coins+'枚を手に、商店街を走りきった！'});
     }else raf=requestAnimationFrame(tick);
   }
   draw();raf=requestAnimationFrame(tick);

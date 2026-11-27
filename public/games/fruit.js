@@ -1,313 +1,373 @@
-const fruitTypes = [
-  {
-    name: '桃',
-    seconds: 6,
-    color: '#f799aa'
-  }, {
-    name: '栗',
-    seconds: 6,
-    color: '#a66841'
-  },
-  {
-    name: '柿',
-    seconds: 16,
-    color: '#f39945'
-  }
+const roundMs = 60_000;
+const harvestWindowMs = 2_200;
+const fruits = [
+  { name: '桃', growMs: 3_000, leaf: '#53905c' },
+  { name: '栗', growMs: 3_000, leaf: '#548c55' },
+  { name: '柿', growMs: 8_000, leaf: '#578d57' }
 ];
 
-function seedOrder() {
-  const seeds = [0, 0, 1, 1, 2, 2];
-  let state = Number(new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10).replaceAll('-', ''));
-  for (let i = seeds.length - 1; i > 0; i--) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    const j = state % (i + 1);
-    [seeds[i], seeds[j]] = [seeds[j], seeds[i]];
-  }
-  return seeds;
+function rect(g, color, x, y, w, h) {
+  g.fillStyle = color;
+  g.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
-function fill(ctx, c, x, y, w, h) {
-  ctx.fillStyle = c;
-  ctx.fillRect(Math.round(x), Math.round(y), w, h);
+function shape(g, color, vertices) {
+  g.fillStyle = color;
+  g.beginPath();
+  vertices.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.closePath();
+  g.fill();
 }
 
-function poly(ctx, c, pts) {
-  ctx.fillStyle = c;
-  ctx.beginPath();
-  pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.closePath();
-  ctx.fill();
-}
-
-function puff(g, x, y, s, dark, light) {
+function leaves(g, x, y, scale, dark, light) {
   g.save();
-  g.translate(Math.round(x), Math.round(y));
-  g.scale(s, s);
-  fill(g, dark, -13, -5, 26, 10);
-  fill(g, dark, -10, -8, 19, 15);
-  fill(g, dark, -6, -11, 12, 18);
-  fill(g, light, -9, -5, 8, 3);
-  fill(g, light, -5, -8, 9, 4);
-  fill(g, light, 4, -4, 4, 2);
+  g.translate(x, y);
+  g.scale(scale, scale);
+  rect(g, dark, -13, -5, 26, 10);
+  rect(g, dark, -10, -8, 20, 15);
+  rect(g, dark, -5, -11, 10, 18);
+  rect(g, light, -8, -6, 7, 3);
+  rect(g, light, -4, -8, 7, 3);
+  rect(g, light, 5, -4, 4, 2);
   g.restore();
 }
 
-function berry(g, x, y, species, age, t) {
-  const ripe = age >= 1;
-  const body = age < .86 ? '#9ec667' : age < .97 ? ['#f9ba9f', '#a49755', '#eac06c'][species] : fruitTypes[species].color;
+function landscape(canvas) {
+  // Keep the scene's pixel proportions in very wide and very tall game stages.
+  const { width, height } = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const pixel = Math.max(1, Math.min(width / 248, height / 185));
+  const w = canvas.width = Math.round(width / pixel);
+  const h = canvas.height = Math.round(height / pixel);
+  const g = canvas.getContext('2d');
+  const horizon = Math.round(h * .16);
+  rect(g, '#a9dccc', 0, 0, w, h);
+  for (let x = 8; x < w + 30; x += 71) {
+    const y = 3 + (x % 9);
+    rect(g, '#fbf0ce', x, y + 2, 22, 3);
+    rect(g, '#fbf0ce', x + 6, y, 10, 4);
+  }
+  const peaks = [[0, horizon + 2], [0, horizon - 8]];
+  for (let x = 0; x < w + 30; x += 18) peaks.push([x, horizon - 6 - Math.abs(Math.sin(x * .05)) * 10]);
+  peaks.push([w, horizon + 4]);
+  shape(g, '#91b59a', peaks);
+  rect(g, '#a7bb82', 0, horizon + 2, w, h - horizon);
+  for (let x = 4; x < w; x += 15) {
+    rect(g, '#83906e', x, horizon, 2, 5);
+    leaves(g, x, horizon - 2 + (x % 3), .54, '#7fa177', '#9db681');
+  }
+  rect(g, '#e9d59f', 0, horizon + 8, w, 2);
+  for (let x = 4; x < w; x += 10) rect(g, '#cfbd8b', x, horizon + 5, 2, 10);
+  rect(g, '#c3c88d', 0, horizon + 15, w, h - horizon);
+  const pathY = Math.floor(h * .57);
+  rect(g, '#deca91', 0, pathY, w, 6);
+  rect(g, '#bcb77e', 0, pathY, w, 1);
+  for (let i = 0; i < Math.ceil(w * h / 260); i++) {
+    const x = (i * 67 + 9) % w;
+    const y = horizon + 17 + (i * 89) % Math.max(1, h - horizon - 17);
+    rect(g, i % 4 ? '#adbc80' : '#d8d29a', x, y, 2, 1);
+    if (i % 7 === 0) rect(g, '#91a773', x + 1, y - 2, 1, 2);
+  }
+}
+
+function fruitSprite(g, kind, x, y) {
   g.save();
-  g.translate(Math.round(x), Math.round(y + (ripe ? Math.sin(t * 4 + x) : 0)));
-  if (age < .76) g.scale(.65, .65);
-  if (species === 0) {
-    poly(g, '#ac5469', [[-5, -1], [-3, -4], [0, -3], [3, -4], [5, -1], [5, 2], [1, 6], [-1, 6], [-5, 2]]);
-    poly(g, body, [[-5, 0], [-4, -3], [-2, -4], [0, -2], [3, -3], [4, -1], [3, 2], [0, 4], [-3, 3]]);
-    fill(g, '#ffe5c5', -3, -2, 2, 2);
-    fill(g, '#62964e', 0, -6, 4, 2);
-  } else if (species === 1) {
-    poly(g, '#839b49', [[0, -7], [2, -4], [5, -5], [5, -2], [8, -1], [5, 1], [6, 4], [3, 4], [2, 7], [-1, 5], [-4, 6], [-5, 3], [-7, 2], [-5, 0], [-7, -3], [-4, -3], [-3, -6]]);
-    if (ripe) {
-      poly(g, '#74503a', [[-4, 1], [0, -6], [4, 0], [4, 4], [-3, 4]]);
-      poly(g, body, [[-3, 0], [0, -5], [3, 0], [3, 2], [-3, 2]]);
-      fill(g, '#e4b979', -3, 2, 6, 2);
-    } else fill(g, '#bcca60', -3, -2, 3, 2);
+  g.translate(x, y);
+  if (kind === 0) {
+    shape(g, '#b65472', [[-6,-1],[-5,-4],[-2,-5],[0,-3],[3,-5],[6,-3],[7,0],[5,4],[1,7],[-1,7],[-6,2]]);
+    shape(g, '#fa91a0', [[-5,-1],[-4,-3],[-2,-4],[0,-2],[3,-3],[5,-2],[5,1],[2,4],[0,5],[-4,2]]);
+    rect(g, '#ffe1bd', -4, -2, 2, 3);
+    rect(g, '#658c46', 0, -6, 4, 2);
+  } else if (kind === 1) {
+    shape(g, '#7c963c', [[-8,0],[-5,1],[-6,-4],[-3,-2],[0,-6],[2,-3],[6,-5],[5,-1],[8,0],[6,3],[6,5],[3,5],[2,7],[-5,5],[-5,3]]);
+    shape(g, '#754834', [[-5,1],[-2,-3],[0,-6],[4,-2],[5,2],[4,5],[-4,5]]);
+    shape(g, '#b77649', [[-4,1],[-1,-3],[0,-4],[3,-1],[3,2],[-4,2]]);
+    rect(g, '#e5be8a', -4, 3, 7, 2);
   } else {
-    fill(g, '#b66731', -5, -2, 10, 7);
-    fill(g, '#b66731', -3, 4, 6, 2);
-    fill(g, body, -5, -2, 9, 4);
-    fill(g, body, -3, 1, 6, 3);
-    fill(g, '#ffe4a5', -3, 0, 2, 2);
-    fill(g, '#557a44', -4, -4, 8, 2);
-    fill(g, '#557a44', -1, -5, 2, 4);
+    rect(g, '#b65a32', -6, -2, 12, 8);
+    rect(g, '#b65a32', -4, 5, 8, 2);
+    rect(g, '#ff9949', -6, -2, 11, 5);
+    rect(g, '#ff9949', -4, 2, 8, 3);
+    rect(g, '#ffe1a2', -4, 0, 2, 3);
+    rect(g, '#45703e', -4, -4, 8, 2);
+    rect(g, '#45703e', -1, -6, 2, 5);
   }
   g.restore();
 }
 
-function paint(g, w, h, plots, t) {
-  const y = Math.round(h * .51),
-    base = Math.round(h * .82);
-  fill(g, '#a7dcc8', 0, 0, w, h);
-  fill(g, '#c4e7c0', 0, y - 18, w, 24);
-  for (let i = 0; i < 4; i++) {
-    const cx = (i * 81 + t * 1.2) % (w + 55) - 27,
-      cy = Math.round(h * .16) + i % 2 * 9;
-    fill(g, '#fff2cf', cx, cy, 22, 4);
-    fill(g, '#fff2cf', cx + 3, cy - 3, 13, 4);
-    fill(g, '#fff2cf', cx + 8, cy - 5, 6, 2);
-  }
-  poly(g, '#93ba99', [[0, y], [0, y - 8], [28, y - 22], [53, y - 11], [83, y - 29], [113, y - 13], [145, y - 24], [164, y - 17], [194, y - 35], [227, y - 13], [256, y - 25], [w, y - 13], [w, y]]);
-  fill(g, '#abc184', 0, y, w, h - y);
-  for (let i = 0; i < 14; i++) {
-    const x = i * 23 - 5,
-      py = y + (i * 5) % 7;
-    fill(g, '#85835d', x, py - 2, 2, 9);
-    puff(g, x, py - 6, .65, '#7e9f70', '#9fb67c');
-  }
-  for (let j = 0; j < 2; j++) fill(g, '#ded29c', 0, y + 8 + j * 7, w, 2);
-  for (let i = 0; i < 26; i++) fill(g, '#c6b585', i * 13 - 10, y + 5, 2, 13);
-  fill(g, '#d5be85', 0, base - 8, w, h - base + 8);
-  for (let i = 0; i < 35; i++) fill(g, i % 3 ? '#c2a67a' : '#eccd91', i * 41 % w, base + (i * 23 + 2) % Math.max(1, h - base), 3 + i % 3, 1);
-  plots.forEach((p, i) => {
-    const x = Math.round(w * (i + .5) / 3);
-    if (p.plant) {
-      const age = (t - p.plant.at) / fruitTypes[p.plant.species].seconds;
-      const trunk = Math.round(Math.min(h * .31, 55) * Math.min(1, Math.max(0, age) * 2.2)),
-        top = base - 16 - trunk;
-      fill(g, '#765338', x - 2, top, 4, trunk + 4);
-      if (age < .24) {
-        poly(g, '#4f865b', [[x, top + 4], [x - 6, top - 2], [x - 9, top - 2], [x - 8, top + 2], [x, top + 6]]);
-        poly(g, '#82a952', [[x, top + 2], [x + 3, top - 3], [x + 9, top - 5], [x + 7, top], [x, top + 4]]);
-      } else {
-        g.save();
-        g.translate(x, top);
-        const s = Math.min(1, .3 + age * 1.15);
-        g.scale(s, s);
-        puff(g, -10, 1, .94, '#477750', '#719b57');
-        puff(g, 11, 0, .97, '#507c4d', '#82a859');
-        puff(g, 0, -7, 1, '#5c8958', '#92b965');
-        const spots = [[-13, 1], [1, -9], [12, 2]];
-        if (age >= .62) spots.forEach(([a, b]) => berry(g, a, b, p.plant.species, age, t));
-        else if (age > .45) spots.forEach(([a, b]) => {
-          fill(g, '#ffcfc0', a - 2, b - 1, 5, 2);
-          fill(g, '#fff3ce', a, b - 3, 2, 5);
-        });
-        if (age >= 1 && age < 1.25) {
-          const d = Math.round(Math.sin(t * 9) * 2);
-          fill(g, '#fffce2', -23, -15 + d, 5, 1);
-          fill(g, '#fffce2', -21, -17 + d, 1, 5);
-          fill(g, '#fffce2', 19, -9 - d, 5, 1);
-          fill(g, '#fffce2', 21, -11 - d, 1, 5);
-        }
-        g.restore();
-      }
-    }
-    fill(g, '#a38b68', x - 19, base + 6, 38, 3);
-    poly(g, '#87503e', [[x - 16, base - 13], [x + 16, base - 13], [x + 12, base + 6], [x - 12, base + 6]]);
-    poly(g, '#c77851', [[x - 14, base - 12], [x + 13, base - 12], [x + 10, base + 4], [x - 11, base + 4]]);
-    fill(g, '#e59767', x - 17, base - 15, 34, 5);
-    fill(g, '#865239', x - 14, base - 15, 28, 2);
-    fill(g, '#eba574', x - 11, base - 7, 2, 7);
-    if (p.feedback && t < p.feedback.until) {
-      g.font = 'bold 10px monospace';
-      g.textAlign = 'center';
-      g.strokeStyle = '#fff4d4';
-      g.lineWidth = 3;
-      const fy = base - 34 - (1.2 - p.feedback.until + t) * 7;
-      g.strokeText(p.feedback.text, x, fy);
-      g.fillStyle = '#45442e';
-      g.fillText(p.feedback.text, x, fy);
+// A single leaf peeks past the common canopy. Its pixel outline is the early clue.
+const leafTips = [
+  ['     XX', '   XXX ', ' XXXXX ', 'XXX    '],
+  ['  X X X ', ' XXXXXXX', ' XXXXXXX', ' XX X X '],
+  ['  XXXX ', ' XXXXXX', ' XXXXXX', '  XXXX ']
+];
+
+function leafTip(g, kind) {
+  rect(g, '#527946', 18, -3, 4, 1);
+  leafTips[kind].forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === 'X') rect(g, y < 2 ? '#81a85e' : '#56834b', 20 + x, y - 6, 1, 1);
     }
   });
+}
+
+function drawPlot(g, plot, time, reducedMotion) {
+  g.clearRect(0, 0, 76, 62);
+  // A patch of freshly furrowed earth remains visible even when it has no tree.
+  shape(g, '#a69b6d', [[4,49],[12,43],[63,43],[72,49],[72,54],[62,59],[14,59],[4,55]]);
+  shape(g, '#ba7e47', [[4,48],[14,42],[62,42],[72,48],[72,52],[62,56],[14,56],[4,52]]);
+  shape(g, '#d7a25d', [[5,48],[14,43],[61,43],[70,48],[63,51],[12,51]]);
+  for (let x = 16; x < 64; x += 10) rect(g, '#a56b41', x, 48, 5, 1);
+  if (!plot.plant) {
+    if (plot.wilted) {
+      rect(g, '#896649', 37, 33, 3, 15);
+      shape(g, '#938357', [[38,38],[32,33],[28,35],[26,40],[29,40],[32,36],[38,40]]);
+      shape(g, '#a68b50', [[39,36],[43,30],[49,31],[52,36],[49,37],[46,33],[43,33]]);
+    } else {
+      rect(g, '#865833', 33, 46, 10, 3);
+      rect(g, '#efc888', 33, 49, 10, 1);
+    }
+    return;
+  }
+  const { kind, planted } = plot.plant;
+  const age = Math.max(0, time - planted);
+  const late = age - fruits[kind].growMs;
+  // All species grow the same initial silhouette. The shape of the fruit appears only upon ripening.
+  const growth = Math.min(1, age / 1900);
+  const trunk = Math.round(6 + growth * 20);
+  const crown = 48 - trunk;
+  rect(g, '#76553e', 36, crown, 4, trunk);
+  rect(g, '#ad7b51', 37, crown + 3, 1, trunk - 3);
+  if (age < 560) {
+    shape(g, '#52875b', [[38,crown+3],[31,crown-2],[28,crown-2],[30,crown+1],[38,crown+5]]);
+    shape(g, '#78a65c', [[38,crown+3],[43,crown-2],[48,crown-4],[46,crown],[38,crown+5]]);
+    return;
+  }
+  g.save();
+  g.translate(38, crown);
+  const scale = .48 + growth * .52;
+  g.scale(scale, scale);
+  leaves(g, -11, 3, .96, '#4e7954', '#79a35f');
+  leaves(g, 11, 2, .97, '#4e7954', '#78a15a');
+  leaves(g, 0, -5, 1.05, fruits[kind].leaf, '#91b86d');
+  leafTip(g, kind);
+  const spots = [[-12,4], [1,-6], [12,6]];
+  if (late >= 0) {
+    const bounce = reducedMotion ? 0 : Math.round(Math.sin(late / 125));
+    for (const [x,y] of spots) fruitSprite(g, kind, x, y + bounce);
+    if (late < 750) {
+      rect(g, '#fffae4', -23, -11 + bounce, 7, 1);
+      rect(g, '#fffae4', -20, -14 + bounce, 1, 7);
+      rect(g, '#fffae4', 21, -7 - bounce, 5, 1);
+      rect(g, '#fffae4', 23, -9 - bounce, 1, 5);
+    }
+  } else if (late >= -250) {
+    for (const [x,y] of spots) {
+      rect(g, '#e3d9a3', x - 2, y, 4, 2);
+      rect(g, '#fff0ba', x - 1, y - 1, 2, 2);
+    }
+  }
+  g.restore();
 }
 
 export function mount(stage, api) {
-  function el(tag, css, parent) {
-    const node = document.createElement(tag);
-    node.style.cssText = css;
-    parent.append(node);
-    return node;
+  function element(tag, cls, parent) {
+    const result = document.createElement(tag);
+    result.className = cls;
+    parent.append(result);
+    return result;
   }
-  const root = el('div', 'position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:220px;background:#d5be85;overflow:hidden;color:#3d422a;font-family:system-ui,sans-serif;user-select:none;touch-action:none', stage);
-  const view = el('div', 'position:relative;flex:1;min-height:0', root);
-  const canvas = el('canvas', 'width:100%;height:100%;display:block;image-rendering:pixelated', view);
-  canvas.setAttribute('aria-hidden', 'true');
-  const hud = el('div', 'position:absolute;inset:9px 10px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:bold 13px/1.4 system-ui,sans-serif', view);
-  const badge = 'background:#fff4d9ec;color:#45462e;padding:3px 8px;border:1px solid #8a9168;border-radius:3px';
-  const stock = el('span', badge, hud),
-    tally = el('span', badge, hud);
-  const hint = el('p', 'margin:0 6px 5px;text-align:center;font:bold 12px/1.45 system-ui,sans-serif;min-height:1.45em;color:#423521', root);
-  hint.setAttribute('aria-live', 'polite');
-  const controls = el('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0 7px 8px', root);
-  const g = canvas.getContext('2d'),
-    seeds = seedOrder();
-  const plots = Array.from({
-    length: 3
-  }, () => ({
-    plant: null,
-    feedback: null
-  }));
-  let used = 0,
-    done = 0,
-    score = 0,
-    perfect = 0,
-    active = true,
-    frame = 0;
-  const clock = () => performance.now() / 1000;
-  const buttons = plots.map((_, i) => {
-    const b = el('button', 'min-height:44px;border:1px solid #6d6d4b;border-bottom:3px solid #766744;border-radius:5px;color:#3d422a;font:bold 13px/1.25 system-ui,sans-serif;padding:3px;cursor:pointer;touch-action:manipulation', controls);
-    b.type = 'button';
-    b.addEventListener('click', () => act(i));
-    return b;
+  const root = element('div', 'koto-orchard', stage);
+  const style = element('style', '', root);
+  style.textContent = `
+  .koto-orchard{position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;font-family:system-ui,sans-serif;color:#343c2c;background:#b5c187;user-select:none;touch-action:manipulation}
+  .koto-orchard .ko-hud{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;background:#324c42;color:#fff4d7;box-shadow:inset 0 -3px #657f62;z-index:1}
+  .koto-orchard .ko-badge{font-size:clamp(14px,3.8vw,19px);line-height:1.35;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .koto-orchard .ko-area{position:relative;flex:1;min-height:0;isolation:isolate}
+  .koto-orchard .ko-land{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+  .koto-orchard .ko-gardens{position:absolute;inset:14% 2% 2%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-items:center;gap:2px}
+  .koto-orchard .ko-plot{position:relative;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;width:100%;height:100%;min-width:0;min-height:44px;padding:0 1px;background:transparent;border:1px solid transparent;border-radius:10px;line-height:1.1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;appearance:none}
+  .koto-orchard .ko-plot:focus-visible{outline:3px solid #314b42;outline-offset:-3px}
+  .koto-orchard .ko-plot:active .ko-tag{transform:translateY(1px)}
+  .koto-orchard .ko-art{display:block;max-width:125px;width:100%;max-height:calc(100% - 26px);height:auto;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+  .koto-orchard .ko-tag{display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 5px;max-width:100%;box-sizing:border-box;background:#fff1cc;border:1px solid #8f8156;box-shadow:0 2px #a7966d;border-radius:4px;color:#414330;font:bold clamp(12px,2.8vw,15px)/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+  .koto-orchard .ko-number{font:700 .85em/1 ui-monospace,monospace;border-right:1px solid #ac9c72;padding-right:3px}
+  .koto-orchard .ko-plot[data-state="growing"] .ko-tag{background:#dce5b7;color:#465c40}
+  .koto-orchard .ko-plot[data-state="ripe"] .ko-tag{background:#ffe082;color:#573f21;border-color:#926335}
+  .koto-orchard .ko-gain{position:absolute;top:8%;left:50%;transform:translateX(-50%);color:#654324;background:#ffeaa8;border-radius:5px;font:bold 14px/1.2 ui-monospace,monospace;padding:2px 5px;pointer-events:none}
+  .koto-orchard .ko-gain[hidden]{display:none}
+  .koto-orchard .ko-status{margin:0;padding:5px 8px;text-align:center;background:#dbc38e;color:#473c28;font:700 clamp(12px,3vw,15px)/1.45 system-ui,sans-serif;min-height:1.45em}
+  @media(prefers-reduced-motion:reduce){.koto-orchard .ko-plot:active .ko-tag{transform:none}}
+  `;
+  const hud = element('div', 'ko-hud', root);
+  const timer = element('span', 'ko-badge', hud);
+  const tally = element('span', 'ko-badge', hud);
+  timer.setAttribute('role', 'timer');
+  const area = element('div', 'ko-area', root);
+  const background = element('canvas', 'ko-land', area);
+  background.setAttribute('aria-hidden', 'true');
+  const gardens = element('div', 'ko-gardens', area);
+  const status = element('p', 'ko-status', root);
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = '空いた庭をタップして、種を植えよう';
+  tally.textContent = '0 点';
+  const instant = () => performance.now();
+  let start = null;
+  let pausedAt = null;
+  let pausedMs = 0;
+  let score = 0;
+  let harvested = 0;
+  let perfect = 0;
+  let active = true;
+  let frame = 0;
+  let renderedAt = -Infinity;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const activeTime = () => start === null ? 0 : Math.max(0, (pausedAt ?? instant()) - start - pausedMs);
+  const plots = Array.from({ length: 7 }, (_, index) => {
+    const button = element('button', 'ko-plot', gardens);
+    button.type = 'button';
+    const firstColumn = index < 3 ? 2 + 2 * index : 1 + 2 * (index - 3);
+    button.style.gridColumn = firstColumn + ' / span 2';
+    button.style.gridRow = index < 3 ? '1' : '2';
+    const canvas = element('canvas', 'ko-art', button);
+    canvas.width = 76;
+    canvas.height = 62;
+    canvas.setAttribute('aria-hidden', 'true');
+    const tag = element('span', 'ko-tag', button);
+    element('span', 'ko-number', tag).textContent = String(index + 1);
+    const label = element('span', '', tag);
+    const gain = element('span', 'ko-gain', button);
+    gain.setAttribute('aria-hidden', 'true');
+    gain.hidden = true;
+    button.addEventListener('click', () => act(index));
+    return { button, label, gain, g: canvas.getContext('2d'), plant: null, wilted: false, gainUntil: 0 };
   });
+  const observer = new ResizeObserver(() => landscape(background));
+  observer.observe(area);
+  landscape(background);
 
-  function resize() {
-    const b = view.getBoundingClientRect();
-    canvas.width = 276;
-    canvas.height = b.width ? Math.max(82, Math.round(276 * b.height / b.width)) : 144;
-  }
-  const observer = new ResizeObserver(resize);
-  observer.observe(view);
-  resize();
-
-  function refresh() {
-    stock.textContent = '種のこり ' + (6 - used) + ' 粒';
-    tally.textContent = score + ' 点';
-    buttons.forEach((b, i) => {
-      const p = plots[i].plant;
-      b.disabled = !p && used === 6;
-      const label = p ? '収穫する' : b.disabled ? 'おやすみ' : '種を植える';
-      b.textContent = label;
-      b.setAttribute('aria-label', (i + 1) + '番の鉢、' + label);
-      b.style.opacity = b.disabled ? '.55' : '1';
-      b.style.background = p ? '#f9e3a5' : '#fff1cb';
-    });
-    if (done === 6 && active) {
-      active = false;
-      cancelAnimationFrame(frame);
-      api.end({
-        score,
-        detail: '6粒の合計 ' + score + ' / 600点　ぴったり収穫 ' + perfect + '回'
-      });
+  function render(t) {
+    const remaining = Math.ceil(Math.max(0, roundMs - t) / 1000);
+    const clockText = '残り ' + remaining + '年';
+    if (timer.textContent !== clockText) timer.textContent = clockText;
+    for (const [i, plot] of plots.entries()) {
+      const plant = plot.plant;
+      const ripe = plant && t - plant.planted >= fruits[plant.kind].growMs;
+      const state = plant ? (ripe ? 'ripe' : 'growing') : (plot.wilted ? 'wilted' : 'empty');
+      if (plot.button.dataset.state !== state) {
+        plot.button.dataset.state = state;
+        const name = ripe ? fruits[plant.kind].name : '';
+        const labels = { ripe: [name + '収穫', name + 'を収穫'], growing: ['成長中', '成長中'], empty: ['植える', '種を植える'], wilted: ['再植え', '植え直す'] };
+        const [short, long] = labels[state];
+        plot.label.textContent = short;
+        plot.button.setAttribute('aria-label', (i + 1) + '番の庭、' + long);
+      }
+      plot.gain.hidden = t >= plot.gainUntil;
+      drawPlot(plot.g, plot, t, reduceMotion.matches);
     }
   }
 
-  function settle(i, points, message, t) {
-    score += points;
-    done++;
-    if (points === 100) perfect++;
-    plots[i].plant = null;
-    plots[i].feedback = {
-      text: '+' + points,
-      until: t + 1.2
-    };
-    hint.textContent = message;
-    refresh();
+  function advance(t) {
+    if (t >= roundMs) {
+      active = false;
+      cancelAnimationFrame(frame);
+      timer.textContent = '残り 0年';
+      api.end({ score, detail: '60年の収穫 ' + harvested + '回　うち満点 ' + perfect + '回' });
+      return false;
+    }
+    for (const plot of plots) {
+      if (plot.plant && t - plot.plant.planted >= fruits[plot.plant.kind].growMs + harvestWindowMs) {
+        plot.plant = null;
+        plot.wilted = true;
+      }
+    }
+    return true;
   }
 
   function act(i) {
-    if (!active) return;
-    const p = plots[i],
-      t = clock();
-    if (!p.plant) {
-      if (used === 6) return;
-      p.feedback = null;
-      p.plant = {
-        species: seeds[used++],
-        at: t,
-        announced: false
-      };
-      api.tone?.(260 + i * 50, .07);
-      hint.textContent = '芽が出た！　ほかの鉢にも植えられるよ';
-      refresh();
-      return;
+    if (!active || pausedAt !== null || document.hidden) return;
+    if (start === null) {
+      start = instant();
+      frame = requestAnimationFrame(tick);
+      status.textContent = '60年の果樹園、スタート！';
     }
-    const info = fruitTypes[p.plant.species],
-      diff = t - p.plant.at - info.seconds;
-    const points = Math.max(0, 100 - Math.round(Math.max(0, Math.abs(diff) - .25) * 45));
-    api.tone?.(points > 65 ? 650 : 310, .13);
-    settle(i, points, info.name + '　' + (points === 100 ? '食べごろぴったり！' : diff < 0 ? 'ちょっと早い！' : '少し熟れすぎ！') + '　+' + points + '点', t);
+    const t = activeTime();
+    if (!advance(t)) return;
+    const plot = plots[i];
+    if (!plot.plant) {
+      plot.plant = { kind: Math.floor(Math.random() * fruits.length), planted: t };
+      plot.wilted = false;
+      api.tone?.(260 + i * 12, .045);
+    } else {
+      const type = fruits[plot.plant.kind];
+      const late = t - plot.plant.planted - type.growMs;
+      if (late < 0) return;
+      const points = Math.max(1, 100 - Math.ceil(Math.max(0, late - 120) * 99 / (harvestWindowMs - 120)));
+      score += points;
+      harvested++;
+      if (points === 100) perfect++;
+      plot.plant = null;
+      plot.gain.textContent = '+' + points;
+      plot.gainUntil = t + 600;
+      tally.textContent = score + ' 点';
+      status.textContent = type.name + 'を収穫！　' + (points === 100 ? 'ぴったり！ ' : '') + '+' + points + '点';
+      api.tone?.(points >= 80 ? 700 : 520, .11);
+    }
+    render(t);
+  }
+
+  function tick() {
+    if (!active || pausedAt !== null) return;
+    const t = activeTime();
+    if (!advance(t)) return;
+    if (t - renderedAt >= 1000 / 30) {
+      renderedAt = t;
+      render(t);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  function pause() {
+    if (!active || start === null || pausedAt !== null) return;
+    pausedAt = instant();
+    cancelAnimationFrame(frame);
+    timer.textContent = '一時停止中';
+  }
+
+  function resume() {
+    if (!active || pausedAt === null || document.hidden) return;
+    pausedMs += instant() - pausedAt;
+    pausedAt = null;
+    renderedAt = -Infinity;
+    tick();
+  }
+
+  function visibility() {
+    if (document.hidden) pause();
+    else resume();
   }
 
   function key(e) {
-    if (e.altKey || e.metaKey || e.ctrlKey || !['1', '2', '3'].includes(e.key) || e.repeat) return;
+    if (!/^[1-7]$/.test(e.key) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     e.preventDefault();
     act(Number(e.key) - 1);
   }
 
-  function tap(e) {
-    const b = canvas.getBoundingClientRect();
-    if (b.width) act(Math.max(0, Math.min(2, Math.floor(3 * (e.clientX - b.left) / b.width))));
-  }
-
-  function tick() {
-    if (!active) return;
-    const t = clock();
-    for (let i = 0; i < plots.length; i++) {
-      const plant = plots[i].plant;
-      if (!plant) continue;
-      const info = fruitTypes[plant.species],
-        delta = t - plant.at - info.seconds;
-      if (delta >= 2.5) {
-        settle(i, 0, info.name + 'が落ちた！　次の鉢を見てみよう', t);
-        if (!active) return;
-      } else if (delta >= 0 && !plant.announced) {
-        plant.announced = true;
-        hint.textContent = (i + 1) + '番の' + info.name + '、いまが食べごろ！';
-      }
-    }
-    paint(g, canvas.width, canvas.height, plots, t);
-    frame = requestAnimationFrame(tick);
-  }
-  canvas.addEventListener('pointerdown', tap);
   window.addEventListener('keydown', key);
-  hint.textContent = '空いている鉢をタップして種を植えよう';
-  refresh();
-  tick();
+  window.addEventListener('pagehide', pause);
+  window.addEventListener('pageshow', resume);
+  document.addEventListener('visibilitychange', visibility);
+  render(0);
+
   return () => {
     active = false;
     cancelAnimationFrame(frame);
     observer.disconnect();
     window.removeEventListener('keydown', key);
-    canvas.removeEventListener('pointerdown', tap);
+    window.removeEventListener('pagehide', pause);
+    window.removeEventListener('pageshow', resume);
+    document.removeEventListener('visibilitychange', visibility);
     root.remove();
   };
 }

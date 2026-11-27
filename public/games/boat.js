@@ -1,232 +1,501 @@
-const beats = 32,
-  first = 1600,
-  period = 720,
-  windowMs = 210;
-const finish = first + (beats - 1) * period + 650;
+// Each reach of the river has a sheltered branch and a faster, more lucrative one.
+const LEG_TIME = 9.6;
+const FORK_TIME = 2.7;
+const END_SCENE = 3.2;
+const reaches = [
+  { name: '朝市の渡し', calm: '魚市場', rapid: '宝の早瀬', fastSide: 1, times: [4.35, 6.45, 8.40], cue: '積荷', success: '積荷を拾った', water: '#468e9a', foam: '#8ad5cd', bank: '#a5c485', sky: '#8bc5d1' },
+  { name: '岩鳴り峡', calm: '青い入江', rapid: '双子岩', fastSide: 0, times: [4.20, 6.60, 8.25], cue: '岩', success: '岩をかわした', water: '#477795', foam: '#92c4d5', bank: '#8ca490', sky: '#9bb7c4' },
+  { name: '紅葉の吊橋', calm: '橋のわき', rapid: '橋の真下', fastSide: 1, times: [4.55, 6.05, 8.45], cue: '橋', success: '橋をくぐった', water: '#4b8b90', foam: '#a4d3bd', bank: '#c19c77', sky: '#efb595' },
+  { name: '白雲の瀬', calm: '雲の水路', rapid: '滝の近道', fastSide: 0, times: [4.15, 6.35, 8.35], cue: '大波', success: '波を越えた', water: '#536c91', foam: '#c0cedb', bank: '#a39e9b', sky: '#baadca' },
+];
+const finish = LEG_TIME * reaches.length;
+const within = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const ramp = n => { n = within(n, 0, 1); return n * n * (3 - 2 * n); };
+
+function node(tag, css, text = '') {
+  const element = document.createElement(tag);
+  element.style.cssText = css;
+  element.textContent = text;
+  return element;
+}
+
+function makeView(stage) {
+  const root = node('div', 'width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#213e50;color:#fff2c9;touch-action:none;user-select:none;font:700 13px/1.2 system-ui,sans-serif');
+  const hud = node('div', 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:#20384c;border-bottom:2px solid #4e6873;min-height:30px;box-sizing:border-box;font-variant-numeric:tabular-nums');
+  const title = node('strong', 'font-size:clamp(11px,3vw,14px);white-space:nowrap');
+  const risk = node('span', 'font-size:11px;color:#f6c098;white-space:nowrap');
+  const points = node('b', 'font-size:clamp(12px,3.3vw,16px);white-space:nowrap', '0 点');
+  hud.append(title, risk, points);
+
+  const scene = node('div', 'position:relative;flex:1;min-height:0');
+  const canvas = node('canvas', 'display:block;width:100%;height:100%;image-rendering:pixelated');
+  canvas.setAttribute('aria-label', '船とその手前の白い線。流れてくる目標が線に重なる瞬間に漕ぎます');
+  const banner = node('output', 'position:absolute;left:50%;top:7px;transform:translateX(-50%);white-space:nowrap;max-width:94%;text-align:center;background:#24374de8;color:#fff3c5;border:1px solid #b9bd96;border-radius:4px;padding:4px 9px;font:800 clamp(11px,3.3vw,15px)/1.25 system-ui;pointer-events:none');
+  banner.setAttribute('aria-live', 'polite');
+  scene.append(canvas, banner);
+
+  const deck = node('div', 'padding:4px 7px 7px;background:#253c4a;flex-shrink:0;min-height:61px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:3px');
+  const hint = node('div', 'font-size:clamp(10px,2.8vw,12px);text-align:center;min-height:14px;color:#eae1c4;white-space:nowrap');
+  const padLine = node('div', 'display:flex;gap:6px');
+  const buttonStyle = 'cursor:pointer;flex:1;min-width:0;min-height:46px;line-height:1.1;padding:3px 2px;border:2px solid #152b39;border-bottom-width:4px;border-radius:6px;font:800 clamp(12px,3.6vw,16px)/1.15 system-ui;color:#233748;touch-action:manipulation';
+  const options = [0, 1].map(() => {
+    const button = node('button', buttonStyle);
+    button.type = 'button';
+    padLine.append(button);
+    return button;
+  });
+  const paddle = node('button', buttonStyle + ';background:#ffe49a;border-bottom-color:#b38d51', '漕ぐ');
+  paddle.type = 'button';
+  padLine.append(paddle);
+  const progress = node('div', 'height:3px;background:#142b3b');
+  const fill = node('div', 'height:100%;background:#d8b17a;transition:width .12s linear;width:0');
+  progress.append(fill);
+  deck.append(hint, padLine);
+  root.append(hud, scene, progress, deck);
+  stage.append(root);
+  return { root, title, risk, points, scene, canvas, banner, deck, hint, options, paddle, fill };
+}
 
 export function mount(stage, api) {
-  const root = document.createElement('div');
-  root.style.cssText = 'position:relative;height:100%;width:100%;min-height:0;display:flex;flex-direction:column;background:#21364b;color:#fff;touch-action:none;user-select:none;overflow:hidden';
-  root.innerHTML = '<div style="position:relative;flex:1;min-height:0"><canvas style="width:100%;height:100%;display:block;image-rendering:pixelated" aria-label="左と右の札が白い枠に重なったら漕ぐ"></canvas><div style="position:absolute;inset:8px 9px auto;display:flex;justify-content:space-between;pointer-events:none;font:800 13px system-ui;color:#fff5c9"></div><output style="position:absolute;bottom:24%;left:0;right:0;text-align:center;font:900 18px system-ui;color:#fff4c5;text-shadow:2px 2px #243147,-1px -1px #243147;pointer-events:none" aria-live="off">白い枠に合わせて漕ごう</output></div><div style="display:flex;gap:9px;padding:8px 9px 10px;flex:0 0 auto"><button type="button">◀ 左を漕ぐ</button><button type="button">右を漕ぐ ▶</button></div>';
-  stage.append(root);
-  const canvas = root.querySelector('canvas'),
-    scene = canvas.parentNode,
-    hud = scene.querySelector('div'),
-    feed = scene.querySelector('output');
-  const clock = document.createElement('span'),
-    points = document.createElement('span');
-  [clock, points].forEach(item => {
-    item.style.cssText = 'background:#24384b;padding:3px 8px;border:2px solid #596977;font-variant-numeric:tabular-nums';
-    hud.append(item)
-  });
-  points.textContent = '0 点';
-  const pads = Array.from(root.querySelectorAll('button'));
-  pads.forEach((button, i) => {
-    button.style.cssText = 'flex:1;height:clamp(45px,8vh,59px);padding:0;border:2px solid #26394b;border-radius:6px;border-bottom-width:5px;color:#263442;font:900 16px system-ui;cursor:pointer;touch-action:none;background:' + (i ? '#ffb688;border-bottom-color:#a56a57' : '#84dfd1;border-bottom-color:#418b8b');
-    button.setAttribute('aria-label', i ? '右を漕ぐ、右矢印またはD' : '左を漕ぐ、左矢印またはA');
-  });
-  const ctx = canvas.getContext('2d'),
-    listeners = new AbortController();
-  let next = 0,
-    hits = 0,
-    perfects = 0,
-    score = 0,
-    raf = 0,
-    done = false,
-    shown = 0,
-    last = 0,
-    strokeTime = -999,
-    strokeSide = 0,
-    lastFeedback = 0,
-    lastSecond = -1;
-  const start = performance.now();
+  const view = makeView(stage), controller = new AbortController(), signal = controller.signal;
+  const ctx = view.canvas.getContext('2d');
+  const state = { leg: 0, side: null, locked: false, hard: false, drift: 1, score: 0, next: 0, hits: 0, localHits: 0, bold: 0, perfects: 0, rescued: 0, t: 0, flash: null, feedback: '', until: 0, cameraSide: 0, ending: false, mountain: false, duckSince: null, lift: false };
+  let done = false, raf = 0, previous = 0;
+  const started = performance.now();
+  let hiddenAt = document.hidden ? started : null, hiddenDuration = 0;
 
-  function settle(value, msg, t) {
-    strokeSide = next % 2;
-    next++;
-    if (value) {
-      hits++;
-      score += value;
-      perfects += Number(value === 100);
-      points.textContent = score + ' 点';
-      strokeTime = t;
-      api.tone?.(strokeSide ? 587 : 440, .07)
+  function setRisk(value) {
+    state.drift = within(value, 0, 6);
+    view.risk.textContent = '山寄り ' + '▰'.repeat(state.drift) + '▱'.repeat(6 - state.drift);
+    view.risk.setAttribute('aria-label', '山へそれる危険 ' + state.drift + '/6');
+    view.risk.style.color = state.drift >= 4 ? '#ffb294' : '#dbc997';
+  }
+  function award(points) {
+    state.score += points;
+    view.points.textContent = state.score + ' 点';
+  }
+  function message(text, duration) {
+    state.feedback = text;
+    state.until = state.t + duration;
+    view.banner.textContent = text;
+  }
+  function forkButtons() {
+    const reach = reaches[state.leg];
+    for (let i = 0; i < 2; i++) {
+      const hard = i === reach.fastSide, mark = i ? '▶' : '◀';
+      const text = (i ? '' : mark + ' ') + (hard ? reach.rapid : reach.calm) + (i ? ' ' + mark : '');
+      const button = view.options[i];
+      button.replaceChildren(document.createTextNode(text));
+      button.append(node('span', 'display:block;font-size:10px;line-height:1.2;font-weight:700', hard ? '急流・高得点' : '穏流・舵が安定'));
+      button.setAttribute('aria-pressed', String(state.side === i));
+      button.style.background = state.side === i ? '#fff2bc' : hard ? '#ffc391' : '#a3dec9';
+      button.style.borderColor = state.side === i ? '#fff3c9' : hard ? '#af7959' : '#4d9081';
+      button.hidden = false;
     }
-    feed.textContent = msg;
-    lastFeedback = t;
   }
-
-  function late(t) {
-    while (next < beats && t > first + next * period + windowMs) settle(0, '次の拍へ', t)
+  function startLeg(index) {
+    state.leg = index; state.side = null; state.locked = false; state.hard = false;
+    state.next = 0; state.localHits = 0; state.duckSince = null; state.lift = false; state.feedback = ''; state.until = 0; state.flash = null;
+    view.title.textContent = (index + 1) + '/4　' + reaches[index].name;
+    view.paddle.hidden = true;
+    forkButtons();
+    view.hint.textContent = '分かれ道！ 左右の行き先を選ぶ';
+    view.banner.textContent = '「左だ！」「いや、右だ！」';
   }
-
-  function row(side) {
+  function select(side) {
+    if (state.side !== side) api.tone?.(side ? 520 : 390, .055);
+    state.side = side;
+    forkButtons();
+    const reach = reaches[state.leg];
+    message((side === reach.fastSide ? reach.rapid : reach.calm) + ' へ舵を切る！', .9);
+  }
+  function lock() {
+    const reach = reaches[state.leg], auto = state.side === null;
+    if (auto) {
+      state.side = reach.fastSide;
+      setRisk(state.drift + 1);
+    }
+    state.locked = true; state.hard = state.side === reach.fastSide;
+    if (state.hard) state.bold++;
+    else setRisk(state.drift - 1);
+    for (const b of view.options) b.hidden = true;
+    view.paddle.hidden = false;
+    const bridge = state.leg === 2;
+    view.paddle.textContent = bridge ? '長押しで伏せる' : 'ひと漕ぎ！';
+    view.hint.textContent = bridge ? '橋が来たら長押し。くぐったら離そう' : reach.cue + 'の印が白線に重なったら漕ぐ';
+    message(auto ? '船頭任せで急流へ！' : (state.hard ? reach.rapid + 'に突入！' : reach.calm + 'へ進入！'), .85);
+  }
+  function judge(grade) {
+    const reach = reaches[state.leg];
+    state.next++;
+    let label = '';
+    if (grade > 0) {
+      const amount = state.hard ? (grade === 2 ? 200 : 125) : (grade === 2 ? 110 : 75);
+      state.hits++; state.localHits++; if (grade === 2) state.perfects++;
+      award(amount);
+      label = (grade === 2 ? 'ぴったり！' : reach.success + '！') + ' +' + amount;
+      api.tone?.(grade === 2 ? 720 : 510, .08);
+    } else {
+      setRisk(state.drift + (state.hard ? 2 : 1));
+      label = state.leg === 2 ? '橋にひっかかった！' : grade === -1 ? '早すぎた！ 船が山側へ…' : '流された！ 船が山側へ…';
+      api.tone?.(170, .12);
+    }
+    state.flash = { time: state.t, hit: grade > 0, leg: state.leg };
+    if (state.next === 3 && state.localHits === 3) {
+      const bonus = state.hard ? 200 : 100;
+      award(bonus); setRisk(state.drift - 1); state.rescued++;
+      label = '三連続成功！ 航路ボーナス +' + bonus;
+    }
+    message(label, state.next === 3 ? .95 : .76);
+  }
+  function stroke() {
+    if (state.next >= 3) return;
+    const reach = reaches[state.leg], local = state.t - state.leg * LEG_TIME;
+    const delta = local - reach.times[state.next], ok = state.hard ? .29 : .52;
+    if (delta < -.9) { message('まだ先！ 白線でひと漕ぎ', .42); return; }
+    if (delta < -ok) { judge(-1); return; }
+    const tight = state.hard ? .13 : .24;
+    if (delta <= ok) judge(Math.abs(delta) <= tight ? 2 : 1);
+  }
+  function passBridge() {
+    const lead = state.t - state.duckSince;
+    const onTime = state.hard ? lead >= .41 && lead <= 1.18 : lead >= .31 && lead <= 1.44;
+    judge(state.duckSince !== null && !state.lift && lead >= .12 ? (onTime ? 2 : 1) : 0);
+    if (state.duckSince !== null) {
+      state.lift = true;
+      view.paddle.textContent = 'くぐった！ 指を離す';
+    }
+  }
+  function rise() {
+    if (state.duckSince === null) return;
+    advance(now());
+    if (!done && !state.ending && state.leg === 2 && state.locked && !state.lift && state.next < 3) {
+      const delta = state.t - (state.leg * LEG_TIME + reaches[2].times[state.next]);
+      if (delta >= -.06 && state.t - state.duckSince >= .20) passBridge();
+    }
+    state.duckSince = null; state.lift = false;
+    if (!done && !state.ending && state.leg === 2 && state.locked) view.paddle.textContent = '長押しで伏せる';
+  }
+  function endScene() {
+    state.ending = true;
+    state.mountain = state.drift >= 4;
+    view.title.textContent = state.mountain ? '終着　雲見山' : '終着　灯籠港';
+    view.banner.textContent = state.mountain ? 'あれっ、ここは山のてっぺん！' : '全員の舵が合った！ 灯籠港へ';
+    view.hint.textContent = state.mountain ? '船頭たちは頂上でひと休み' : '町のみんなが船をお出迎え';
+    view.options.forEach(b => { b.hidden = true; });
+    view.paddle.hidden = true;
+  }
+  function advance(t) {
     if (done) return;
-    const t = performance.now() - start;
-    late(t);
-    if (next >= beats) return;
-    const delta = Math.abs(t - first - next * period);
-    if (delta > windowMs) {
-      feed.textContent = 'まだ、まだ…';
-      lastFeedback = t;
-      return
-    }
-    if (next % 2 !== side) settle(0, '左右が逆！', t);
-    else if (delta <= 95) settle(100, 'ぴったり！ +100', t);
-    else settle(60, 'よいしょ！ +60', t);
-  }
-  pads.forEach((pad, i) => {
-    pad.addEventListener('pointerdown', e => {
-      if (e.button === 0) {
-        e.preventDefault();
-        row(i)
+    state.t = t;
+    while (!state.ending) {
+      const local = t - state.leg * LEG_TIME, reach = reaches[state.leg];
+      if (!state.locked && local >= FORK_TIME) lock();
+      if (state.leg === 2) {
+        while (state.locked && state.next < 3 && local >= reach.times[state.next] + .16) passBridge();
+      } else {
+        while (state.locked && state.next < 3 && local > reach.times[state.next] + (state.hard ? .29 : .52)) judge(0);
       }
-    }, {
-      signal: listeners.signal
-    });
-    pad.addEventListener('click', e => {
-      if (!e.detail) row(i)
-    }, {
-      signal: listeners.signal
-    });
-  });
-  const keys = {
-    ArrowLeft: 0,
-    ArrowRight: 1,
-    a: 0,
-    A: 0,
-    d: 1,
-    D: 1
-  };
-  window.addEventListener('keydown', e => {
-    if (Object.hasOwn(keys, e.key)) {
-      e.preventDefault();
-      if (!e.repeat) row(keys[e.key])
+      if (local < LEG_TIME) break;
+      if (state.leg === reaches.length - 1) endScene();
+      else startLeg(state.leg + 1);
     }
-  }, {
-    signal: listeners.signal
-  });
-
-  function paint(t) {
-    const w = Math.max(180, Math.round(scene.clientWidth / 2)),
-      h = Math.max(112, Math.round(scene.clientHeight / 2));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h
-    }
-    const floor = h - 34;
-    const box = (x, y, b, d, c) => {
-      ctx.fillStyle = c;
-      ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(b), Math.ceil(d))
-    };
-    const sky = ctx.createLinearGradient(0, 0, 0, floor);
-    sky.addColorStop(0, '#8bc5cf');
-    sky.addColorStop(.58, '#ffd1a3');
-    sky.addColorStop(1, '#fac49c');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h);
-    const sx = .76 * w,
-      sy = .22 * floor;
-    for (const [x, y, a, b] of [
-        [-9, -13, 18, 26],
-        [-12, -10, 24, 20],
-        [-14, -6, 28, 12]
-      ]) box(sx + x, sy + y, a, b, '#fff0ad');
-    for (let i = 0; i < 5; i++) {
-      const x = (31 + i * 67 + t * .002) % (w + 30) - 15,
-        y = floor * (.16 + i % 3 * .09);
-      box(x, y, 18, 3, '#fff3d8');
-      box(x + 4, y - 3, 9, 3, '#fff3d8')
-    }
-    const track = x => floor * (.88 - .49 * Math.min(1, x / (w * .88)) + .04 * Math.sin(x / w * 7));
-    for (let x = 0; x < w; x += 2) {
-      let y = floor * (.38 + Math.abs((x + shown * 12) % 75 - 37) / 130 + Math.sin(x * .038) * .04);
-      box(x, y, 2, floor - y, '#b09ba8');
-      y = floor * (.50 + Math.abs((x + 22 + shown * 25) % 93 - 46) / 170);
-      box(x, y, 2, floor - y, '#77949c');
-      y = track(x);
-      box(x, y, 2, floor - y, '#557b70');
-      box(x, y, 2, 3, '#c5ce99');
-      box(x, y + 3, 2, 3, '#83a378');
-      if (x * 7 % 38 < 4) box(x, y + 9 + x * 3 % 14, 2, 3, '#3e6865');
-    }
-    const gx = w * .92,
-      gy = track(gx);
-    box(gx, gy - 17, 2, 17, '#654a48');
-    box(gx + 2, gy - 17, 7, 4, '#de5e4b');
-    box(gx + 2, gy - 13, 4, 2, '#de5e4b');
-    const phase = Math.max(0, 1 - (t - strokeTime) / 400),
-      bx = (.11 + shown * .73) * w,
-      by = track(bx) - 4 - Math.sin(phase * Math.PI) * 2;
-    ctx.save();
-    ctx.translate(Math.round(bx), Math.round(by));
-    ctx.rotate(-.16);
-    for (let j = 0; j < 3; j++) {
-      const x = -10 + 8 * j;
-      box(x, -13, 5, 6, '#513744');
-      box(x + 1, -12, 4, 4, '#ffc68f');
-      box(x, -13, 5, 2, '#f6df86');
-      box(x, -8, 5, 6, j % 2 ? '#c9574b' : '#32657d');
-      box(x + 1, -8, 1, 4, '#fff0b7')
-    }
-    box(-18, -3, 36, 3, '#463440');
-    box(-16, 0, 30, 3, '#b06b53');
-    box(-13, 3, 25, 2, '#4c3f46');
-    box(-19, -5, 3, 3, '#533a40');
-    box(15, -5, 4, 4, '#533a40');
-    box(-15, -2, 31, 1, '#f4b765');
-    for (let j = 0; j < 3; j++)
-      for (let k = 0; k < 9; k++) box(-10 + j * 8 + k * (.58 + (strokeSide ? -1 : 1) * phase * .45), -6 + k, k > 6 ? 3 : 1, 1, '#f0c780');
-    ctx.restore();
-    box(0, floor, w, 34, '#20374b');
-    for (let x = 0; x < w; x += 15) box(x, floor + 2, 1, 32, '#2d4a5b');
-    box(0, floor, w, 2, '#82a1a8');
-    box(0, floor + 17, w, 2, '#587485');
-    const center = w * .22;
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#fff1ba';
-    ctx.strokeRect(Math.round(center - 12), floor + 5, 24, 24);
-    for (let i = next; i < Math.min(beats, next + 5); i++) {
-      const x = center + (first + i * period - t) / period * w * .30;
-      if (x > w + 10 || x < 0) continue;
-      box(x - 8, floor + 9, 17, 17, '#233547');
-      box(x - 7, floor + 10, 15, 15, i % 2 ? '#ffb588' : '#80dbce');
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillStyle = '#253d46';
-      ctx.fillText(i % 2 ? '右' : '左', Math.round(x + 1), floor + 18);
-    }
-  }
-
-  function tick(now) {
-    if (done) return;
-    const t = now - start;
-    late(t);
-    if (t >= finish) {
+    if (t >= finish + END_SCENE) {
       done = true;
-      api.end({
-        score,
-        detail: '成功 ' + hits + '／32拍・ぴったり ' + perfects + '回'
-      });
-      return
+      api.end({ score: state.score, detail: (state.mountain ? 'まさかの登頂！' : '灯籠港に到着！') + '　成功 ' + state.hits + '/12 回・急流 ' + state.bold + '/4 区間' });
     }
-    const seconds = Math.ceil((finish - t) / 1000);
-    if (seconds !== lastSecond) {
-      clock.textContent = '残り ' + seconds + ' 秒';
-      lastSecond = seconds
-    }
-    shown += (hits / beats - shown) * Math.min(1, (t - last) / 110);
-    last = t;
-    paint(t);
-    if (t > first && t - lastFeedback > 650) feed.textContent = '';
-    raf = requestAnimationFrame(tick);
   }
-  raf = requestAnimationFrame(tick);
-  return () => {
-    done = true;
-    cancelAnimationFrame(raf);
-    listeners.abort();
-    root.remove()
+  function now() {
+    return ((hiddenAt ?? performance.now()) - started - hiddenDuration) / 1000;
+  }
+  function input(action) {
+    advance(now());
+    if (done || state.ending) return;
+    if (!state.locked && action !== 'row') select(action);
+    else if (state.locked && state.leg === 2 && state.next < 3) {
+      if (state.duckSince === null) {
+        state.duckSince = state.t;
+        view.paddle.textContent = '伏せて通過中…';
+        api.tone?.(285, .045);
+      }
+    } else if (state.locked) stroke();
+  }
+  let heldPointer = null, heldKey = null;
+  function pressPointer(e, action) {
+    if (e.button !== 0 || heldPointer !== null) return;
+    e.preventDefault(); heldPointer = e.pointerId;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    input(action);
+  }
+  function releasePointer(e) {
+    if (e.pointerId !== heldPointer) return;
+    heldPointer = null; rise();
+  }
+  function bind(button, action) {
+    button.addEventListener('pointerdown', e => pressPointer(e, action), { signal });
+    button.addEventListener('click', e => {
+      if (e.detail !== 0) return;
+      if (state.leg === 2 && state.duckSince !== null) rise();
+      else input(action);
+    }, { signal });
+  }
+  bind(view.options[0], 0); bind(view.options[1], 1); bind(view.paddle, 'row');
+  view.canvas.addEventListener('pointerdown', e => {
+    const bounds = view.canvas.getBoundingClientRect();
+    pressPointer(e, e.clientX - bounds.left < bounds.width / 2 ? 0 : 1);
+  }, { signal });
+  window.addEventListener('pointerup', releasePointer, { signal });
+  window.addEventListener('pointercancel', releasePointer, { signal });
+  const keys = { ArrowLeft: 0, a: 0, A: 0, ArrowRight: 1, d: 1, D: 1, ' ': 'row', Enter: 'row' };
+  window.addEventListener('keydown', e => {
+    if (!Object.hasOwn(keys, e.key) || e.target.closest?.('input,textarea,select,a')) return;
+    if (e.target.closest?.('button') && !view.root.contains(e.target)) return;
+    e.preventDefault();
+    if (!e.repeat) {
+      input(keys[e.key]);
+      if (state.leg === 2 && state.duckSince !== null && heldKey === null) heldKey = e.key;
+    }
+  }, { signal });
+  window.addEventListener('keyup', e => {
+    if (e.key === heldKey) { heldKey = null; rise(); }
+  }, { signal });
+  window.addEventListener('blur', () => { heldKey = null; heldPointer = null; rise(); }, { signal });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && hiddenAt === null) hiddenAt = performance.now();
+    if (!document.hidden && hiddenAt !== null) { hiddenDuration += performance.now() - hiddenAt; hiddenAt = null; }
+  }, { signal });
+
+  function frame() {
+    const t = now(), dt = within(t - previous, 0, .12); previous = t;
+    advance(t);
+    if (done) return;
+    const side = state.side === null ? Math.sin(t * 3) * .15 : (state.side ? 1 : -1);
+    state.cameraSide += (side - state.cameraSide) * Math.min(1, dt * 5);
+    if (!state.ending && state.until <= t) {
+      const reach = reaches[state.leg];
+      if (!state.locked) view.banner.textContent = state.side === null ? '「左だ！」「いや、右だ！」' : '行き先はまだ変えられる';
+      else if (state.next < 3) view.banner.textContent = (state.hard ? '急流' : '穏流') + ' ・ ' + reach.cue + ' ' + (state.next + 1) + '/3';
+      else view.banner.textContent = '次の景色へ…';
+    }
+    if (!state.ending && state.locked && state.next < 3) {
+      const distance = Math.abs(t - state.leg * LEG_TIME - reaches[state.leg].times[state.next]);
+      const ready = state.leg === 2 ? state.duckSince !== null : distance <= (state.hard ? .29 : .52);
+      view.paddle.style.background = ready ? '#adedd3' : '#ffe49a';
+    }
+    view.fill.style.width = (Math.min(t / finish, 1) * 100).toFixed(1) + '%';
+    render(view, ctx, state);
+    raf = requestAnimationFrame(frame);
+  }
+  setRisk(state.drift); startLeg(0); frame();
+  return () => { done = true; cancelAnimationFrame(raf); controller.abort(); view.root.remove(); };
+}
+
+function render(view, ctx, s) {
+  const w = Math.max(176, Math.round(view.scene.clientWidth * .66)), h = Math.max(106, Math.round(view.scene.clientHeight * .66));
+  if (view.canvas.width !== w || view.canvas.height !== h) { view.canvas.width = w; view.canvas.height = h; }
+  const reach = reaches[s.leg], t = s.t, local = t - s.leg * LEG_TIME;
+  const horizon = h * .33, waterHeight = h - horizon;
+  const box = (x, y, width, height, color) => {
+    ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(width), Math.ceil(height));
   };
+  const poly = (points, color) => {
+    ctx.fillStyle = color; ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(Math.round(x), Math.round(y)) : ctx.moveTo(Math.round(x), Math.round(y)));
+    ctx.closePath(); ctx.fill();
+  };
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon + 12);
+  sky.addColorStop(0, reach.sky); sky.addColorStop(1, s.leg === 3 ? '#ffd9aa' : '#f6ddae');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+  const sunX = w * (.76 - s.leg * .12), sunY = horizon * .47, sunR = Math.max(5, w * .036);
+  for (let row = -sunR; row < sunR; row += 2) {
+    const half = Math.sqrt(Math.max(0, sunR * sunR - row * row));
+    box(sunX - half, sunY + row, half * 2, 2, '#ffeebb');
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = (32 + i * 86 - t * 1.5 + w) % (w + 32) - 14, y = (i % 3 * .16 + .12) * horizon;
+    box(x, y, 18, 3, '#f6e7c7'); box(x + 4, y - 2, 8, 3, '#f6e7c7');
+  }
+  // Hazy ridges make the mistaken destination visible even from the first fork.
+  const peak = w * (.82 - s.cameraSide * .025);
+  for (let x = 0; x < w; x += 2) {
+    const far = horizon * (.57 + .38 * Math.abs(Math.sin(x * .027 + s.leg)));
+    box(x, far, 2, horizon - far + 5, '#aaadb1');
+    const y = Math.min(horizon, horizon * .13 + Math.abs(x - peak) * .53);
+    box(x, y, 2, horizon - y + 3, '#8c8e9b');
+    if (y < horizon * .4 + 2 * Math.sin(x * .4)) box(x, y, 2, Math.min(4, horizon * .4 - y + 2), '#e7dec7');
+    const near = horizon * (.71 + Math.abs(Math.sin(x * .021 + .6)) * .23);
+    box(x, near, 2, horizon - near + 2, '#778f85');
+  }
+
+  function tree(x, y, size, autumn = false) {
+    box(x - size * .10, y - size * .3, size * .19, size * .43, '#785b4f');
+    const a = autumn ? '#a16e51' : '#4e7667', b = autumn ? '#dc9b65' : '#739677';
+    for (const [dx, dy, k] of [[-.5, -.64, .85], [-.28, -.96, .64], [.14, -.72, .52]]) {
+      box(x + dx * size, y + dy * size, k * size, k * size * .63, a);
+      box(x + (dx + .06) * size, y + dy * size, k * size * .72, Math.max(1, size * .11), b);
+    }
+  }
+  function houses(x, y, z, color) {
+    box(x - 9 * z, y - 9 * z, 18 * z, 10 * z, '#ead0a1');
+    poly([[x - 12 * z, y - 8 * z], [x - 7 * z, y - 15 * z], [x + 9 * z, y - 15 * z], [x + 13 * z, y - 8 * z]], color);
+    box(x - 5 * z, y - 6 * z, 4 * z, 7 * z, '#816758');
+    box(x + 2 * z, y - 6 * z, 5 * z, 4 * z, '#edb765');
+  }
+  function skiff(x, y, scale, angle, effort, onWater, duck = false) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(angle); ctx.scale(scale, scale);
+    if (onWater) {
+      for (let i = 0; i < 3; i++) {
+        const a = (t * 9 + i * 4) % 13;
+        box(-13 - a * .65, 7 + a * .45, 6, 2, '#a5d4c6');
+        box(9 + a * .65, 7 + a * .45, 6, 2, '#a5d4c6');
+      }
+    }
+    poly([[-2, -18], [3, -18], [14, -2], [12, 15], [8, 20], [-8, 20], [-12, 15], [-14, -2]], '#493d48');
+    poly([[-1, -16], [2, -16], [11, 0], [9, 15], [-9, 15], [-11, 0]], '#c78460');
+    poly([[0, -12], [8, 1], [7, 12], [-7, 12], [-8, 0]], '#99664e');
+    for (let j = -2; j < 14; j += 4) box(-8, j, 16, 1, '#dda673');
+    const people = [[0,-7,'#cc7457'],[-5,5,'#66a5a2'],[5,7,'#d3a24f']];
+    for (const [px, seated, shirt] of people) {
+      const py = seated + (duck ? 4 : 0);
+      if (duck) {
+        box(px-3,py-3,6,3,shirt); box(px-4,py-5,8,3,'#916c51'); box(px-3,py-6,6,2,'#efd08a');
+        continue;
+      }
+      box(px - 3, py - 3 - effort, 6, 6, '#50404a');
+      box(px - 2, py - 3 - effort, 4, 5, shirt);
+      box(px - 2, py - 6 - effort, 4, 3, '#eab489');
+      box(px - 4, py - 8 - effort, 8, 3, '#9b7155'); box(px - 2, py - 10 - effort, 4, 3, '#efd08a');
+    }
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 12; j++) box(side * (7 + j) - (side < 0 ? 2 : 0), 2 + j * (.68 - effort * .16), j > 8 ? 3 : 1.6, j > 8 ? 2.5 : 1.5, '#f4ce8e');
+    }
+    ctx.restore();
+  }
+
+  if (s.ending) {
+    const e = ramp((t - finish) / 2.4);
+    if (s.mountain) {
+      const slope = x => h * .94 - x / w * h * .56;
+      for (let x = 0; x < w; x += 2) {
+        const y = slope(x) + 2 * Math.sin(x * .1);
+        box(x, y, 2, h - y, '#6c8d76'); box(x, y, 2, 3, '#ccd48d');
+        if (x % 12 < 4) box(x, y + 10, 2, 3, '#547968');
+      }
+      for (let i = 1; i < 8; i++) { const x = i * w / 9; tree(x, slope(x) + h * .20 + i % 3 * 2, 13 + i % 2 * 5); }
+      const summitX = w * .83, summitY = slope(summitX);
+      box(summitX, summitY - 22, 2, 21, '#6d564f'); box(summitX + 2, summitY - 22, 12, 5, '#df7459'); box(summitX + 2, summitY - 17, 7, 2, '#df7459');
+      const bx = w * (.18 + e * .58);
+      skiff(bx, slope(bx) - 11, Math.min(1.45, w / 160), -.78, Math.sin(t * 7), false);
+    } else {
+      box(0, horizon, w, h - horizon, '#6a9fa3');
+      for (let i = 0; i < 32; i++) box((i * 31 + t * 3) % w, horizon + i * 17 % waterHeight, 6 + i % 3 * 3, 1, '#9ac8ba');
+      for (let i = 0; i < 6; i++) houses(w * (.08 + i * .165), horizon + 3 + (i % 2) * 3, w / 240, i % 2 ? '#94716a' : '#677984');
+      box(w * .70, horizon + 10, w * .13, h * .45, '#976e54');
+      for (let i = 0; i < 10; i++) box(w * .69, horizon + 10 + i * h * .047, w * .17, 2, '#d6ab78');
+      for (const at of [.18,.72]) {
+        const x = w * at, y = h * .49;
+        box(x, y - 15, 2, 17, '#705c55'); box(x + 2, y - 15, 9, 3, '#c37753'); box(x + 6, y - 12, 2, 3, '#654e54');
+        box(x + 3, y - 9, 8, 8, '#efa45f'); box(x + 5, y - 9, 3, 8, '#ffdb88');
+      }
+      skiff(w * (.42 + e * .2), h * (.82 - e * .24), Math.min(1.6, w / 155), .3 * (1 - e), 0, true);
+    }
+    return;
+  }
+  const side = s.cameraSide, fork = 1 - ramp((local - FORK_TIME) / 1.35);
+  const center = d => w * (.5 + side * (.12 * (1 - d) + .07 * Math.sin(Math.PI * d)) + .035 * Math.sin(s.leg * 1.7 + d * 6) * (1 - d));
+  const edge = d => w * (.09 + .53 * Math.pow(d, .83));
+  for (let y = Math.floor(horizon); y < h; y += 2) {
+    const d = within((y - horizon) / waterHeight, 0, 1), c = center(d), width = edge(d);
+    box(0, y, w, 2, reach.bank);
+    box(c - width - 3, y, 2 * width + 6, 2, '#d6c79a'); box(c - width, y, 2 * width, 2, reach.water);
+    if (fork > .015 && d < .84) {
+      const split = Math.sin(Math.PI * d / .84) * w * .117 * fork;
+      box(c - split, y, split * 2, 2, '#d8cf9d');
+      if (split > 4) box(c - split + 2, y, split * 2 - 4, 2, reach.bank);
+    }
+  }
+  const speed = s.hard ? .19 : .135;
+  for (let i = 0; i < 38; i++) {
+    const d = ((i * .173 + t * speed) % 1), c = center(d), width = edge(d);
+    const spread = Math.sin(i * 47.19) * .92;
+    if (fork > .15 && d < .84 && Math.abs(spread * width) < Math.sin(Math.PI * d / .84) * w * .117 * fork) continue;
+    const x = c + width * spread, y = horizon + waterHeight * d;
+    box(x, y, 1 + d * (s.hard ? 8 : 5), 1 + d, i % 4 ? reach.foam : '#4d8083');
+  }
+  for (let i = 0; i < 15; i++) {
+    const d = (i * .143 + t * speed * .58) % 1;
+    const x = center(d) + (i % 2 ? -1 : 1) * (edge(d) + w * (.02 + i % 4 * .026));
+    const y = horizon + d * waterHeight;
+    if (x < -15 || x > w + 15) continue;
+    if (s.leg === 0 && i % 4 === 0) houses(x, y, .3 + d * .8, '#95746a');
+    else if (s.leg === 1 && i % 3) poly([[x - d * 6, y], [x - d * 3, y - 4 - d * 10], [x + 2, y - d * 5], [x + 4 + d * 5, y]], '#7f8b8c');
+    else tree(x, y, 4 + d * 16, s.leg === 2);
+  }
+  if (fork > .27) {
+    const d = .37, middle = center(d), width = w * .13;
+    for (let i = 0; i < 2; i++) {
+      const x = middle + (i ? width : -width), y = horizon + waterHeight * d;
+      const rapid = i === reach.fastSide, chosen = s.side === i;
+      box(x, y - 12, 2, 17, '#6b5d53');
+      box(x - 7, y - 16, 16, 10, '#4b5357'); box(x - 6, y - 15, 14, 7, rapid ? '#e6a56d' : '#91c99c');
+      const dir = i ? 1 : -1; poly([[x + dir * 4, y - 12], [x - dir, y - 15], [x - dir, y - 9]], '#344d52');
+      if (chosen) box(x - 7, y - 19, 16, 2, '#fff0ad');
+    }
+  }
+  const boatScale = Math.min(1.65, Math.max(.78, h / 143));
+  const depth = Math.min(.66, (h - 41 * boatScale - 3 - horizon) / waterHeight);
+  const targetY = horizon + waterHeight * depth;
+  const road = d => center(d) + side * w * (.13 * d + fork * .07);
+  const targetX = road(depth);
+  if (s.locked && s.next < 3) {
+    const delta = local - reach.times[s.next], window = s.hard ? .29 : .52;
+    const bright = Math.abs(delta) <= window;
+    const length = w * (s.hard ? .21 : .30);
+    for (let x = targetX - length / 2; x < targetX + length / 2; x += 6) box(x, targetY, 4, bright ? 3 : 2, bright ? '#ffe8a1' : '#f8efc7');
+    for (const dir of [-1,1]) {
+      const x = targetX + dir * length * .5;
+      poly([[x, targetY], [x + dir * 5, targetY - 3], [x + dir * 5, targetY + 4]], bright ? '#ffe8a1' : '#f8efc7');
+    }
+    // The distinctive obstacle and its golden float share the same arrival line.
+    const prog = within(1 + delta / (s.hard ? 1.5 : 1.8), 0, 1.45);
+    if (prog > .015) {
+      const d = depth * Math.pow(prog, 1.5), x = road(d), y = horizon + d * waterHeight;
+      const z = .33 + d * 1.13, wood = '#785b4d';
+      if (s.leg === 0) {
+        box(x - 9*z, y - 10*z, 18*z, 9*z, wood); box(x - 7*z, y - 8*z, 14*z, 6*z, s.hard ? '#e9ae61' : '#d6ac83');
+        box(x - z, y - 10*z, 3*z, 8*z, '#f6cc80'); box(x - 10*z, y - 3*z, 20*z, 2*z, '#835c4d');
+      } else if (s.leg === 1) {
+        for (const dir of s.hard ? [-1,1] : [-1]) {
+          const rx = x + dir * z * 12;
+          poly([[rx - 7*z,y],[rx - 5*z,y - 7*z],[rx,y - 10*z],[rx + 7*z,y]], '#576e77');
+          poly([[rx - 5*z,y - 7*z],[rx,y - 10*z],[rx + 2*z,y - 6*z]], '#b5baa7');
+        }
+      } else if (s.leg === 2) {
+        const width = z * (s.hard ? 25 : 36);
+        for (const dir of [-1,1]) box(x+dir*width-2*z,y-12*z,3*z,13*z,wood);
+        box(x-width,y-12*z,width*2,3*z,'#ae7f5f');box(x-width,y-18*z,width*2,1*z,'#795f57');
+        for(let j=-2;j<=2;j++)box(x+j*width/2,y-17*z,z,5*z,'#96745f');
+      } else {
+        for(let j=-3;j<=3;j++) {
+          const crest=Math.abs(j)%2===0?6:3;
+          box(x+j*5*z,y-crest*z,6*z,crest*z,'#81b4cb');box(x+j*5*z,y-crest*z,6*z,2*z,'#e1e4cd');
+        }
+      }
+      poly([[x,y-4*z],[x+4*z,y],[x,y+4*z],[x-4*z,y]],'#674f51');
+      poly([[x,y-3*z],[x+3*z,y],[x,y+3*z],[x-3*z,y]],'#ffe488');
+    }
+  }
+  const fx = s.flash ? t - s.flash.time : 2, strength = Math.max(0, 1 - fx / .70);
+  const kick = Math.sin(Math.PI * Math.min(1,fx/.65)) * strength;
+  const miss = s.flash && !s.flash.hit ? strength : 0;
+  const bx = road(depth) + (s.drift / 6) * w * .023 + miss * w * .065;
+  const by = targetY + boatScale * 17 + Math.sin(t*3)*1.2 - (miss ? 0 : kick) * 11;
+  const heel = side * .11 + (miss ? Math.sin(fx * 18) * .40 * miss : .035 * Math.sin(t*3));
+  skiff(bx, by, boatScale, heel, strength ? 1 + kick * 1.7 : .4 * Math.sin(t*4), true, s.leg === 2 && s.duckSince !== null);
+  if (strength > .01) {
+    for (let i=0;i<8;i++) {
+      const a=i/8*Math.PI*2, span=(1-strength)*21;
+      box(bx+Math.cos(a)*span,targetY+Math.sin(a)*span*.43-fx*2,2,2,s.flash.hit?'#ffdf8d':'#d4ebe2');
+    }
+  }
 }
