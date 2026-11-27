@@ -1,4 +1,13 @@
 const targetCs = 10950;
+const dayMs = 100;
+const daysPerYear = 365;
+const fadeStartMs = (daysPerYear + 150) * dayMs;
+const fadeEndMs = 2 * daysPerYear * dayMs;
+
+function formatDays(days) {
+  return Math.floor(days / daysPerYear) + '年 ' + (days % daysPerYear) + '日';
+}
+
 const seasons = [
   {
     sky: '#9fccd6',
@@ -105,8 +114,35 @@ const monk = [
   '  oooooooooooo  '
 ];
 
-function meditator(g, x, y, s, t) {
-  const colors = {
+const standingMonk = [
+  ...monk.slice(0, 9),
+  '     orwwro     ',
+  '    osrwwrso    ',
+  '    osrwrssp    ',
+  '    osrsrsop    ',
+  '    opswrso     ',
+  '     ossrso     ',
+  '    ossrrrso    ',
+  '    osrsrrso    ',
+  '    ossrrrso    ',
+  '     oooooo     ',
+  '     onnono     ',
+  '     opoppo     ',
+  '    ooopoooo    '
+];
+const kneelingMonk = [
+  ...monk.slice(0, 10),
+  '   ossrwwrsoo   ',
+  '   ossrwwrsso   ',
+  '   opsrrrsppo   ',
+  '    owwwwwso    ',
+  '   osrrrrrsso   ',
+  '  osrrsssrrrso  ',
+  ' osrrrsooorrrso ',
+  ' ooppoo  oooopo ',
+  ' ooooo    ooooo '
+];
+const colors = {
     o: '#343e3c',
     b: '#51443f',
     p: '#e9bb8b',
@@ -115,15 +151,26 @@ function meditator(g, x, y, s, t) {
     s: '#547d80',
     r: '#779394',
     w: '#d9c9ac'
-  };
-  const bob = Math.sin(t * 1.2) > .8 ? -1 : 0;
-  monk.forEach((row, j) => Array.from(row).forEach((token, i) => {
-    if (colors[token]) pixels(g, colors[token], x + (i - 8) * s, y + (j - 18) * s + (j < 10 ? bob : 0), s, s);
+};
+
+function drawMonk(g, elapsed, reducedMotion) {
+  const started = elapsed !== null;
+  const progress = started ? (reducedMotion ? 1 : Math.min(1, elapsed / .8)) : 0;
+  // Approach the rock, step up and then fold the legs under the robe.
+  const step = Math.min(1, progress / .7);
+  const eased = step * step * (3 - 2 * step);
+  const x = Math.round(-46 * (1 - eased));
+  const y = Math.round(4 - 18 * eased - 9 * Math.sin(Math.PI * step));
+  const pose = progress < .7 ? standingMonk : progress < .9 ? kneelingMonk : monk;
+  const bob = !reducedMotion && progress === 1 && Math.sin(elapsed * 1.2) > .8 ? -1 : 0;
+  pose.forEach((row, j) => Array.from(row).forEach((token, i) => {
+    if (colors[token]) pixels(g, colors[token], x + i - 8, y + j - pose.length + (j < 10 ? bob : 0), 1, 1);
   }));
 }
 
-function paint(g, w, h, elapsed, t) {
-  const phase = Math.floor(elapsed / (36.5 / 4)) % 4,
+function paint(g, w, h, elapsed, t, reducedMotion) {
+  const seasonTime = elapsed ?? 0;
+  const phase = Math.floor(seasonTime / (36.5 / 4)) % 4,
     c = seasons[phase];
   const horizon = Math.floor(h * .51),
     stoneY = Math.floor(h * .85),
@@ -172,7 +219,7 @@ function paint(g, w, h, elapsed, t) {
   shape(g, '#70807a', [[-3, -5], [11, -9], [25, -10], [30, -4], [24, 0], [7, 1], [-6, 4], [-16, 2]]);
   pixels(g, c.moss, -22, -12, 11, 2);
   pixels(g, c.moss, 7, -14, 8, 2);
-  meditator(g, 0, -14, 1, t);
+  drawMonk(g, elapsed, reducedMotion);
   g.restore();
   for (let i = 0; i < 19; i++) {
     const x = i * 49 % w,
@@ -201,13 +248,16 @@ export function mount(stage, api) {
   const view = el('div', 'position:relative;flex:1;min-height:0', root);
   const canvas = el('canvas', 'width:100%;height:100%;image-rendering:pixelated;display:block', view);
   canvas.setAttribute('aria-hidden', 'true');
-  const readout = el('div', 'position:absolute;top:9px;left:50%;transform:translateX(-50%);min-width:112px;box-sizing:border-box;text-align:center;padding:5px 13px;background:#344246e8;border:1px solid #a1aea4;border-radius:4px;color:#ffedc6;font:bold 19px/1.2 ui-monospace,monospace;letter-spacing:1px', view);
+  const readout = el('div', 'position:absolute;top:10px;left:50%;transform:translateX(-50%);min-width:8.2em;box-sizing:border-box;white-space:nowrap;text-align:center;padding:6px 12px;background:#344246f0;border:1px solid #a1aea4;border-radius:4px;color:#ffedc6;font:bold clamp(19px,5vw,25px)/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums', view);
+  readout.setAttribute('role', 'timer');
+  readout.setAttribute('aria-live', 'off');
   const panel = el('div', 'padding:7px 12px 9px;background:#364d4f;display:flex;align-items:center;gap:8px;justify-content:space-between', root);
   const caption = el('div', 'color:#fff3d2;font:bold 12px/1.55 system-ui,sans-serif', panel);
-  caption.innerHTML = '目標　109.50 秒<br>1日 ＝ 0.1秒';
+  caption.innerHTML = '目標　3年0日<br>1日 ＝ 0.1秒';
   const button = el('button', 'background:#f5d9a8;border:1px solid #f8e9c6;border-bottom:3px solid #be9b71;border-radius:6px;min-height:44px;min-width:110px;padding:5px 16px;color:#384645;font:bold 15px/1.3 system-ui,sans-serif;cursor:pointer', panel);
   button.type = 'button';
-  button.textContent = '石に座る';
+  button.textContent = 'スタート';
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const g = canvas.getContext('2d');
   let start = null,
     active = true,
@@ -227,13 +277,17 @@ export function mount(stage, api) {
     const now = performance.now();
     if (start === null) {
       start = now;
-      button.textContent = 'ここで止める';
+      button.textContent = '立ち上がる';
       api.tone?.(330, .13);
       return;
     }
     active = false;
     cancelAnimationFrame(frame);
-    const actual = Math.round((now - start) / 10);
+    button.disabled = true;
+    button.textContent = '記録しました';
+    const elapsedMs = now - start;
+    const actual = Math.round(elapsedMs / 10);
+    const wholeDays = Math.floor(actual / (dayMs / 10));
     const diff = actual - targetCs,
       sign = diff < 0 ? '−' : '+';
     const seconds = (Math.abs(diff) / 100).toFixed(2),
@@ -241,7 +295,7 @@ export function mount(stage, api) {
     api.tone?.(Math.abs(diff) < 50 ? 660 : 350, .22);
     api.end({
       score: Math.abs(diff),
-      detail: '記録 ' + (actual / 100).toFixed(2) + '秒　目標との差 ' + sign + seconds + '秒（' + sign + days + '日）'
+      detail: '記録 ' + formatDays(wholeDays) + '（' + wholeDays + '日・' + (actual / 100).toFixed(2) + '秒）　目標との差 ' + sign + seconds + '秒（' + sign + days + '日）'
     });
   }
 
@@ -254,17 +308,28 @@ export function mount(stage, api) {
 
   function tick() {
     if (!active) return;
-    const now = performance.now(),
-      elapsed = start === null ? 0 : Math.max(0, (now - start) / 1000);
-    const text = start === null ? '0.00 秒' : elapsed < 3 ? elapsed.toFixed(2) + ' 秒' : '・ ・ ・';
-    if (readout.textContent !== text) readout.textContent = text;
-    const label = elapsed < 3 ? '経過時間' : '時計は非表示';
-    if (readout.getAttribute('aria-label') !== label) readout.setAttribute('aria-label', label);
-    paint(g, canvas.width, canvas.height, elapsed, now / 1000);
+    const now = performance.now();
+    const elapsedMs = start === null ? 0 : Math.max(0, now - start);
+    if (elapsedMs < fadeEndMs) {
+      const days = Math.floor(elapsedMs / dayMs);
+      const text = formatDays(days);
+      if (readout.textContent !== text) readout.textContent = text;
+      readout.style.opacity = String(Math.min(1, (fadeEndMs - elapsedMs) / (fadeEndMs - fadeStartMs)));
+    } else if (!readout.hidden) {
+      readout.hidden = true;
+      readout.style.opacity = '0';
+      readout.textContent = '';
+      readout.setAttribute('aria-hidden', 'true');
+    }
+    const reducedMotion = motionPreference.matches;
+    paint(g, canvas.width, canvas.height, start === null ? null : elapsedMs / 1000, reducedMotion ? 0 : now / 1000, reducedMotion);
     frame = requestAnimationFrame(tick);
   }
+  function tapScene() {
+    if (start !== null) act();
+  }
   button.addEventListener('click', act);
-  canvas.addEventListener('pointerdown', act);
+  canvas.addEventListener('pointerdown', tapScene);
   window.addEventListener('keydown', key);
   tick();
   return () => {
@@ -272,7 +337,7 @@ export function mount(stage, api) {
     cancelAnimationFrame(frame);
     observer.disconnect();
     button.removeEventListener('click', act);
-    canvas.removeEventListener('pointerdown', act);
+    canvas.removeEventListener('pointerdown', tapScene);
     window.removeEventListener('keydown', key);
     root.remove();
   };
