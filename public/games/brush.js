@@ -79,7 +79,7 @@ export function mount(stage, api) {
     if(grade!==null)return;
     const target=paper(glyphs[index].strokes[glyphs[index].omit]);
     let value=0;
-    if(trail.length>1){
+    if(trail.length>1 && lengthOf(trail)>=lengthOf(target)*.38){
       const endError=(distance(target[0],trail[0])+distance(target.at(-1),trail.at(-1)))/2;
       const middleError=trail.reduce((sum,p)=>sum+nearStroke(p,target),0)/trail.length;
       const lengthError=Math.abs(lengthOf(trail)-lengthOf(target));

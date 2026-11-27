@@ -33,8 +33,8 @@ export async function build() {
   if(!original.includes(marker))throw new Error('Missing asset marker');
   const worker=original.replace(marker,()=> 'const embeddedFiles = '+JSON.stringify(assets)+';');
   const hosting=JSON.parse(await readFile(join(project,'.openai/hosting.json'),'utf8'));
-  if(!hosting.project_id || hosting.static || hosting.d1?.binding!=='DB'){
-    throw new Error('Expected server-backed .openai/hosting.json with project_id and d1.binding = DB');
+  if(!hosting.project_id || hosting.static || hosting.d1!=='DB'){
+    throw new Error('Expected server-backed .openai/hosting.json with project_id and d1 = DB');
   }
   await mkdir(join(output,'server'),{recursive:true});
   await mkdir(join(output,'.openai'),{recursive:true});

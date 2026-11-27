@@ -124,8 +124,9 @@ export function mount(stage,api){
   function building(side,z,idx){
     const [sign,color,trim,awning]=shops[(idx*3+(side===1?2:0))%4];
     const height=[66,83,72,76][(idx+(side===1?1:0))%4], back=z+1.42;
-    const front=(a,b,lo,hi,c)=>wall(side*a,side*b,z,z,lo,hi,c);
-    const inner=(a,b,lo,hi,c,x=149)=>wall(side*x,side*x,a,b,lo,hi,c);
+    const rise=(ground-horizon+10)/78;
+    const front=(a,b,lo,hi,c)=>wall(side*a,side*b,z,z,lo*rise,hi*rise,c);
+    const inner=(a,b,lo,hi,c,x=149)=>wall(side*x,side*x,a,b,lo*rise,hi*rise,c);
     inner(z,back,0,height,'#716667');inner(z,back,4,height-3,color);
     inner(z,back,height-3,height+3,'#494b54',145);
     for(let i=0;i<3;i++){
@@ -137,14 +138,14 @@ export function mount(stage,api){
     }
     front(149,270,0,height,'#6b5859');front(151,268,4,height-3,color);
     front(145,272,height,height+4,'#454852');front(151,268,height-4,height,trim);
-    poly([p(side*143,z,height+4),p(side*172,z,height+15),p(side*262,z,height+15),p(side*273,z,height+4)],'#64626c');
+    poly([p(side*143,z,(height+4)*rise),p(side*172,z,(height+15)*rise),p(side*262,z,(height+15)*rise),p(side*273,z,(height+4)*rise)],'#64626c');
     front(152,266,29,39,awning);
     for(let x=154;x<266;x+=16){
       front(x,x+12,5,27,'#5f5858');front(x+1,x+10,8,24,'#a3aca0');front(x,x+5,29,39,'#f1d9a7');
     }
-    front(154,193,44,60,trim);const [x,y]=p(side*174,z,52),s=scale(z);
+    front(154,193,44,60,trim);const [x,y]=p(side*174,z,52*rise),s=scale(z);
     if(s>.27)text(sign,x,y,Math.max(5,Math.round(13*s)),'#ffedbb');
-    const [lx,ly]=p(side*140,z+.12,38),ls=scale(z+.12);
+    const [lx,ly]=p(side*140,z+.12,38*rise),ls=scale(z+.12);
     rect(lx-3*ls,ly-11*ls,7*ls,2*ls,'#48444b');rect(lx-3*ls,ly-9*ls,7*ls,11*ls,'#ba5143');
     rect(lx-4*ls,ly-7*ls,9*ls,6*ls,'#ed8465');rect(lx-2*ls,ly+2*ls,5*ls,2*ls,'#6f5049');
   }
