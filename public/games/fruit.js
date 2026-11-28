@@ -252,7 +252,7 @@ export function mount(stage, api) {
 
   function render(t) {
     const remaining = Math.ceil(Math.max(0, roundMs - t) / 1000);
-    const clockText = tr(`残り ${remaining}年`, `${remaining} ${remaining === 1 ? 'year' : 'years'} left`, `剩余${remaining}年`,
+    const clockText = tr.withValues('fruitRemaining', [remaining], `残り ${remaining}年`, `${remaining} ${remaining === 1 ? 'year' : 'years'} left`, `剩余${remaining}年`,
       `${remaining} साल शेष`,
       remaining === 1 ? "Queda 1 año" : `Quedan ${remaining} años`,
       `السنوات المتبقية: ${remaining}`);
@@ -265,14 +265,14 @@ export function mount(stage, api) {
         plot.button.dataset.state = state;
         const name = ripe ? tr(...fruits[plant.kind].name) : '';
         const labels = {
-          ripe: [tr(name + '収穫', 'Pick', '采' + name), tr(name + 'を収穫', 'Pick the ' + name, '收获' + name, name + ' तोड़ें', 'Cosechar ' + name, 'اقطف ' + name)],
+          ripe: [tr(name + '収穫', 'Pick', '采' + name), tr.withValues('pickFruit', [name], name + 'を収穫', 'Pick the ' + name, '收获' + name, name + ' तोड़ें', 'Cosechar ' + name, 'اقطف ' + name)],
           growing: [tr('成長中', 'Growing', '生长中'), tr('成長中', 'Growing', '正在生长')],
           empty: [tr('植える', 'Plant', '播种'), tr('種を植える', 'Plant a seed', '播种')],
           wilted: [tr('再植え', 'Replant', '重种'), tr('植え直す', 'Plant again', '重新播种')]
         };
         const [short, long] = labels[state];
         plot.label.textContent = short;
-        plot.button.setAttribute('aria-label', tr(`${i+1}番の庭、${long}`, `Plot ${i+1}: ${long}`, `第${i+1}块地，${long}`,
+        plot.button.setAttribute('aria-label', tr.withValues('plot', [i+1, long], `${i+1}番の庭、${long}`, `Plot ${i+1}: ${long}`, `第${i+1}块地，${long}`,
       `क्यारी ${i+1}। ${long}`,
       `Parcela ${i+1}: ${long}`,
       `القطعة ${i+1}: ${long}`));
@@ -287,7 +287,7 @@ export function mount(stage, api) {
       active = false;
       cancelAnimationFrame(frame);
       timer.textContent = tr("残り 0年", "0 years left", "剩余0年");
-      api.end(gameResult(api.lang, score, `60年の収穫 ${harvested}回　うち満点 ${perfect}回`, `Over 60 years, you harvested ${counted(harvested, 'time')}. You timed ${perfect} perfectly.`, `60年间收获${harvested}次，其中${perfect}次恰逢成熟。`,
+      api.end(gameResult(api.lang, score, 'fruitResult', [harvested, perfect], `60年の収穫 ${harvested}回　うち満点 ${perfect}回`, `Over 60 years, you harvested ${counted(harvested, 'time')}. You timed ${perfect} perfectly.`, `60年间收获${harvested}次，其中${perfect}次恰逢成熟。`,
       `60 साल में आपने ${harvested} बार फल तोड़े। इनमें से ${perfect} बार आपने बिल्कुल सही समय चुना।`,
       `En 60 años hiciste ${counted(harvested, "cosecha")}. En ${perfect} acertaste de lleno con el momento.`,
       `خلال ستين سنة بلغ عدد مرات القطف ${harvested}، منها ${perfect} في لحظة النضج بالضبط.`));
@@ -329,7 +329,7 @@ export function mount(stage, api) {
       plot.gainUntil = t + 600;
       tally.textContent = gameNumbers(api.lang, score + tr(" 点", " pts", "分"));
       const fruitName = tr(...type.name);
-      status.textContent = tr(`${type.name[0]}を収穫！　${points === 100 ? 'ぴったり！ ' : ''}+${points}点`, `Picked a ${type.name[1]}! ${points === 100 ? 'Perfect! ' : ''}+${points} pts`, `收获${type.name[2]}！${points === 100 ? '时机刚好！' : ''}+${points}分`,
+      status.textContent = tr.withValues(points === 100 ? 'pickedPerfect' : 'picked', [fruitName, points], `${type.name[0]}を収穫！　${points === 100 ? 'ぴったり！ ' : ''}+${points}点`, `Picked a ${type.name[1]}! ${points === 100 ? 'Perfect! ' : ''}+${points} pts`, `收获${type.name[2]}！${points === 100 ? '时机刚好！' : ''}+${points}分`,
       `${fruitName} तोड़ा! ${points === 100 ? "एकदम सही समय! " : ""}+${points} अंक`,
       `¡Cosecha de ${fruitName}! ${points === 100 ? "¡Justo a tiempo! " : ""}+${points} pts`,
       `قطفت ${fruitName}! ${points === 100 ? "في لحظة النضج! " : ""}+${points} نقطة`);

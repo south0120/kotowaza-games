@@ -1,9 +1,13 @@
+import { newGameNumbers } from '../intl/game-numbers.js';
+import { roundCopy } from '../intl/rounds.js';
+import { isRtl } from '../intl/direction.js';
 const yards = [
   ['*..*','.*#*','*H.*','*#.*'],
   ['*#.*','**H.','.#**','*..*'],
   ['*.#*','.*.*','**H.','*#.*']
 ];
 const copy = {
+  ...roundCopy('brazil', 'detail'),
   ja:{unit:' s',score:'得点',yard:'庭',tip:'隣のマスへ一歩ずつ',clear:'庭の粒、ぜんぶ発見！',grain:'粒',label:'めんどりの庭。隣のマスをタップ、スワイプ、または矢印キーで移動。',detail:(n,c)=>'ついばんだ粒は'+n+'粒。'+c+'つの庭を空にした！'},
   en:{unit:' s',score:'Score',yard:'Yard',tip:'Move one square at a time',clear:'Every kernel found!',grain:'kernels',label:'Hen yard. Tap an adjacent square, swipe, or use the arrow keys to move.',detail:(n,c)=>'Kernels collected: '+n+'. Yards cleared: '+c+'.'},
   zh:{unit:' s',score:'得分',yard:'院子',tip:'每次向相邻格子走一步',clear:'玉米粒都找到了！',grain:'粒',label:'母鸡小院。轻点相邻格子、滑动或按方向键移动。',detail:(n,c)=>'啄到了'+n+'粒玉米，清空了'+c+'个院子！'},
@@ -63,7 +67,7 @@ export function mount(stage,api){
   function box(a,b,w,d,color){g.fillStyle=color;g.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(d));}
   function oval(a,b,rx,ry,color){g.beginPath();g.ellipse(a,b,rx,ry,0,0,Math.PI*2);g.fillStyle=color;g.fill();}
   function label(s,a,b,size,color,align='center'){
-    g.font='bold '+size+'px system-ui,sans-serif';g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.direction=lang==='ar'?'rtl':'ltr';g.fillText(s,a,b,298);
+    g.font='bold '+size+'px system-ui,sans-serif';g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.direction=isRtl(lang)?'rtl':'ltr';g.fillText(newGameNumbers(lang,s),a,b,298);
   }
   function draw(){
     box(0,0,320,h,'#a2bc6c');

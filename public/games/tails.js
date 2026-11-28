@@ -1,3 +1,4 @@
+import { newGameNumbers } from '../intl/game-numbers.js';
 import {playText} from '../intl/play-b.js';
 
 const animals=['fox','tanuki','rabbit','pig','cat','chipmunk'];
@@ -136,7 +137,7 @@ export function mount(stage, api) {
       line([[x,182],[x+4,178]],'#6f8c60',2);
     }
     for(let i=0;i<22;i++){const x=(i*67)%320,y=195+(i*11)%31;line([[x,y],[x+2,y-4],[x+3,y-1]],'#84956c',1);}
-    box(9,9,60,22,'#263d47');text((n+1)+' / 8',39,20,12,'#fff1cb');
+    box(9,9,60,22,'#263d47');text(newGameNumbers(api.lang,(n+1)+' / 8'),39,20,12,'#fff1cb');
     box(245,9,66,22,'#263d47');text(t('points',score),278,20,12,'#fff1cb');
     box(88,12,142,7,'#273e46');box(90,14,Math.max(0,138*(deadline-time)/6),3,'#edc774');
     box(0,230,320,90,'#e9debb');box(0,230,320,3,'#7c8b66');
@@ -144,7 +145,7 @@ export function mount(stage, api) {
     choices().forEach((a,i)=>{
       const x=8+i*103,ok=chosen!==null&&a===rounds[n][0];
       box(x,271,97,38,'#6d715d');box(x,267,97,38,ok?'#83ad80':'#fff2ce');
-      text(t(animals[a]),x+48,286,14,'#374a47','center',89);text(String(i+1),x+7,274,8,'#8c9074');
+      text(t(animals[a]),x+48,286,14,'#374a47','center',89);text(newGameNumbers(api.lang,String(i+1)),x+7,274,8,'#8c9074');
     });
   }
   on(canvas,'pointerdown',e=>{

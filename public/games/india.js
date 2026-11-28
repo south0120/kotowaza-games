@@ -1,4 +1,8 @@
+import { newGameNumbers } from '../intl/game-numbers.js';
+import { roundCopy } from '../intl/rounds.js';
+import { isRtl } from '../intl/direction.js';
 const words = {
+  ...roundCopy('india', 'details'),
   ja: {
     drop: '水滴',
     points: '点',
@@ -221,7 +225,7 @@ export function mount(stage, api) {
   send.type = 'button';
   send.textContent = text.pour;
   send.style.cssText = 'min-height:44px;padding:5px 12px;border:1px solid #654c39;border-bottom:3px solid #92724c;border-radius:6px;background:#ffdf99;color:#45382f;font:inherit;cursor:pointer;touch-action:manipulation';
-  if (lang === 'ar') [count, goal, points, note, send].forEach(el => { el.dir = 'rtl'; });
+  if (isRtl(lang)) [count, goal, points, note, send].forEach(el => { el.dir = 'rtl'; });
   footer.append(note, send);
   root.append(hud, area, footer);
   stage.append(root);
@@ -265,15 +269,15 @@ export function mount(stage, api) {
   sizes();
 
   function refresh() {
-    count.textContent = text.drop + ' ' + (attempt + 1) + '/9';
+    count.textContent = newGameNumbers(lang, text.drop + ' ' + (attempt + 1) + '/9');
     goal.textContent = text.goal + ' ' + marks[targets[attempt]] + ' ' + text.pot[targets[attempt]];
-    points.textContent = correct * 100 + ' ' + text.points;
+    points.textContent = newGameNumbers(lang, correct * 100 + ' ' + text.points);
     send.disabled = !!flying;
     for (let i = 0; i < 3; i++) {
       const button = buttons[i];
       button.disabled = !!flying;
-      button.firstChild.textContent = (i + 1) + ' ' + (gates[i] ? '▶' : '◀');
-      button.setAttribute('aria-label', text.gate + ' ' + (i + 1) + ' · ' + text.side[gates[i]]);
+      button.firstChild.textContent = newGameNumbers(lang, String(i + 1)) + ' ' + (gates[i] ? '▶' : '◀');
+      button.setAttribute('aria-label', newGameNumbers(lang, text.gate + ' ' + (i + 1) + ' · ' + text.side[gates[i]]));
     }
     scene(g, gates, targets[attempt], contents, flying, clock());
   }

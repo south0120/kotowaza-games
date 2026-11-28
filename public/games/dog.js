@@ -1,3 +1,4 @@
+import { isRtl } from '../intl/direction.js';
 import { gameNumbers, gameText, gameResult, counted } from '../intl/play-a.js';
 
 const duration = 45;
@@ -108,7 +109,7 @@ export function mount(stage,api){
   }
   function text(str,x,y,size,c,align='center'){
     ctx.font='bold '+size+'px ui-monospace, monospace, sans-serif';ctx.textBaseline='middle';
-    ctx.direction=api.lang === 'ar' ? 'rtl' : 'ltr';
+    ctx.direction=isRtl(api.lang) ? 'rtl' : 'ltr';
     ctx.textAlign=align;ctx.fillStyle=c;ctx.fillText(gameNumbers(api.lang,str),Math.round(x),Math.round(y));
   }
   // z measures the travel time from each street object to the dog's feet.
@@ -293,7 +294,7 @@ export function mount(stage,api){
     if(!document.hidden){t=Math.min(duration,t+dt);update(dt);draw();}
     if(t>=duration){
       running=false;
-      api.end(gameResult(api.lang, score,
+      api.end(gameResult(api.lang, score, 'dogResult', [dodges, hits, treats, coins],
         `回避 ${dodges}回、衝突 ${hits}回。金のおやつ${treats}個と小判${coins}枚を手に、商店街を走りきった！`,
         `You dodged ${counted(dodges, 'stick')} and hit ${hits}. You found ${counted(treats, 'golden treat')} and ${counted(coins, 'coin')}.`,
         `跑完商店街！成功躲避${dodges}次，碰撞${hits}次，获得${treats}份金色点心和${coins}枚金币。`,

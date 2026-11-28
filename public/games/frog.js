@@ -1,3 +1,4 @@
+import { newGameNumbers } from '../intl/game-numbers.js';
 import {playText} from '../intl/play-b.js';
 
 const sprites = {
@@ -44,7 +45,7 @@ export function mount(stage,api) {
   function setup() {
     elapsed=0;rest=0;const other=shuffle(keys.filter(k=>k!==deck[idx]));
     choices=shuffle([deck[idx],...other.slice(0,2)]);buttons.forEach((b,j)=>{
-      b.textContent=(j+1)+' '+t(choices[j]); b.disabled=false;b.style.background='#f8e5b9';
+      b.textContent=newGameNumbers(api.lang,String(j+1))+' '+t(choices[j]); b.disabled=false;b.style.background='#f8e5b9';
     });
     left.textContent=t('round',idx+1);points.textContent=t('points',score);note.textContent=t('prompt');
   }

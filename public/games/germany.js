@@ -1,3 +1,6 @@
+import { newGameNumbers } from '../intl/game-numbers.js';
+import { roundCopy } from '../intl/rounds.js';
+import { isRtl } from '../intl/direction.js';
 // A mirror is either a forward slash (1) or a backward slash (0).
 const roofs = [
   { row: 2, target: [2,-1], mirrors: [[2,2,0]], minimum: 1 },
@@ -5,6 +8,7 @@ const roofs = [
   { row: 2, target: [5,3], mirrors: [[1,2,0],[1,0,1],[3,0,1],[3,3,1]], minimum: 3 },
 ];
 const copy = {
+  ...roundCopy('germany', 'result'),
   ja: {unit:' 秒', roof:'屋根', hint:'鏡をタップして、太陽の光を金の顔へ。', mirror:'鏡', hit:'朝日が届いた！', miss:'雲に隠れた…', points:'点', result:n=>'朝日が届いた屋根 '+n+'/3' },
   en: {unit:' s', roof:'Roof', hint:'Tap mirrors to send sunlight to the golden face.', mirror:'Mirror', hit:'The sun is shining!', miss:'Clouds rolled in…', points:'pts', result:n=>'Roofs lit up: '+n+'/3' },
   zh: {unit:' 秒', roof:'屋顶', hint:'点镜子转动，把晨光引向金色的脸。', mirror:'镜子', hit:'照到了！', miss:'云遮住了太阳…', points:'分', result:n=>'点亮屋顶 '+n+'/3' },
@@ -41,12 +45,12 @@ export function mount(stage,api) {
   const controls=element('div','position:absolute;inset:0;');
   field.append(canvas,controls);
   const note=element('output','display:grid;place-items:center;text-align:center;padding:5px 7px;min-height:34px;box-sizing:border-box;font-size:clamp(11px,3.1vw,14px);line-height:1.25;color:#fee5a8;',text.hint);
-  if(lang==='ar') [round,timer,points,note].forEach(item=>{ item.dir='rtl'; });
+  if(isRtl(lang)) [round,timer,points,note].forEach(item=>{ item.dir='rtl'; });
   note.setAttribute('aria-live','polite');root.append(header,field,note);stage.replaceChildren(root);
   const ctx=canvas.getContext('2d'),controller=new AbortController();
   let level=0, turns=0, score=0, solved=0, remaining=12, transition=0, active=true, last=0, t=0, raf, dirs=[], route;
   let buttons=[];
-  function mark() { points.textContent=score+' '+text.points;timer.textContent=Math.ceil(Math.max(0,remaining))+text.unit; }
+  function mark() { points.textContent=newGameNumbers(lang,score+' '+text.points);timer.textContent=newGameNumbers(lang,Math.ceil(Math.max(0,remaining))+text.unit); }
   function bounds() {
     const w=Math.max(1,field.clientWidth),h=Math.max(1,field.clientHeight);
     const cell=Math.min(w/7.12,h/6.4,70);
@@ -64,16 +68,16 @@ export function mount(stage,api) {
     dirs=roof.mirrors.map(m=>m[2]);route=ray(roof,dirs);buttons=[];controls.replaceChildren();
     roof.mirrors.forEach((_,i)=>{
       const b=element('button','position:absolute;border:0;background:transparent;border-radius:6px;padding:0;cursor:pointer;color:transparent;touch-action:manipulation;');
-      b.type='button';b.setAttribute('aria-label',text.mirror+' '+(i+1));b.addEventListener('click',()=>turn(i),{signal:controller.signal});
+      b.type='button';b.setAttribute('aria-label',newGameNumbers(lang,text.mirror+' '+(i+1)));b.addEventListener('click',()=>turn(i),{signal:controller.signal});
       controls.append(b);buttons.push(b);
     });
-    align();round.textContent=text.roof+' '+(level+1)+'/3';note.textContent=text.hint;mark();
+    align();round.textContent=newGameNumbers(lang,text.roof+' '+(level+1)+'/3');note.textContent=text.hint;mark();
   }
   function closeRound(success) {
     if(transition||!active)return;
     if(success){
       const value=Math.max(100,300-25*Math.max(0,turns-roofs[level].minimum));
-      score+=value;solved++;note.textContent=text.hit+' +'+value;api.tone?.(760,.13);
+      score+=value;solved++;note.textContent=newGameNumbers(lang,text.hit+' +'+value);api.tone?.(760,.13);
     }else{note.textContent=text.miss;api.tone?.(190,.12);}
     transition=1.1;mark();
   }
@@ -128,7 +132,7 @@ export function mount(stage,api) {
       square(x-z*.85,y+z*.62,z*1.7,z*.62,'#926e65');square(x-z*1.05,y+z*1.1,z*2.1,z*.23,'#655568');
       line(x-z,y-tilt*z,x+z,y+tilt*z,z*.62,'#4f5069');line(x-z,y-tilt*z-1,x+z,y+tilt*z-1,z*.34,'#b7e0dd');
       square(x-z*.95,y-z*1.22,z*.8,z*.80,'#60566d');
-      ctx.font='bold '+Math.max(10,cell*.225)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff2ca';ctx.fillText(String(j+1),x-z*.56,y-z*.78);
+      ctx.font='bold '+Math.max(10,cell*.225)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff2ca';ctx.fillText(newGameNumbers(lang,String(j+1)),x-z*.56,y-z*.78);
     }
   }
   function frame(ms){

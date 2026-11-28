@@ -1,8 +1,19 @@
+import { ui as fr } from './fr.js';
+import { ui as bn } from './bn.js';
+import { ui as pt } from './pt.js';
+import { ui as id } from './id.js';
+import { ui as ur } from './ur.js';
+import { ui as ru } from './ru.js';
+import { ui as de } from './de.js';
 import { ui as hi } from './hi.js';
 import { ui as es } from './es.js';
 import { ui as ar } from './ar.js';
 
-export const languageTags = { ja: 'ja', en: 'en', zh: 'zh-Hans', hi: 'hi', es: 'es', ar: 'ar' };
+// Total speakers (Ethnologue 2026), including second-language speakers.
+export const languageTags = {
+  en: 'en', zh: 'zh-Hans', hi: 'hi', es: 'es', ar: 'ar', fr: 'fr', bn: 'bn',
+  pt: 'pt', id: 'id', ur: 'ur', ru: 'ru', de: 'de', ja: 'ja',
+};
 
 export function initialLanguage(requested, saved, preferred) {
   for (const language of [requested, saved, ...preferred]) {
@@ -79,5 +90,5 @@ export const ui = {
     points: n => n+' 分', error: n => '相差 '+n+' 秒', place: n => '第'+n+'名',
     restart: '切换语言将重新开始当前游戏。要继续吗？',
   },
-  hi, es, ar,
+  hi, es, ar, fr, bn, pt, id, ur, ru, de,
 };

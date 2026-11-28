@@ -1,3 +1,4 @@
+import { isRtl } from '../intl/direction.js';
 import { gameNumbers, gameText, gameResult } from '../intl/play-a.js';
 
 const foods = [
@@ -25,7 +26,7 @@ export function mount(stage, api) {
     ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(width),Math.round(height));
   }
   function txt(text,x,y,size,color=ink,align='center') {
-    ctx.font='bold '+size+'px system-ui,sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.direction=api.lang === 'ar' ? 'rtl' : 'ltr';ctx.fillText(gameNumbers(api.lang,text),x,y);
+    ctx.font='bold '+size+'px system-ui,sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.direction=isRtl(api.lang) ? 'rtl' : 'ltr';ctx.fillText(gameNumbers(api.lang,text),x,y);
   }
   function panel(x,y,width,height,color) {
     rect(x,y+2,width,height,ink);rect(x+2,y,width-4,height,ink);rect(x+3,y+2,width-6,height-3,color);
@@ -43,7 +44,7 @@ export function mount(stage, api) {
     if(accept) received.add(id);
     if(good){score+=100;right++;} else clean=false;
     const food = tr(...foods[id][0]);
-    message = (good ? '◎ ' : '× ') + (accept ? tr(food + 'を入れた', 'Added: ' + food, '已加入' + food, 'डाला: ' + food, 'Añadido: ' + food, 'أُضيف: ' + food) : tr(food + 'をよけた', 'Skipped: ' + food, '已跳过' + food, 'छोड़ा: ' + food, 'Omitido: ' + food, 'تخطيت: ' + food));
+    message = (good ? '◎ ' : '× ') + (accept ? tr.withValues('added', [food], food + 'を入れた', 'Added: ' + food, '已加入' + food, 'डाला: ' + food, 'Añadido: ' + food, 'أُضيف: ' + food) : tr.withValues('skipped', [food], food + 'をよけた', 'Skipped: ' + food, '已跳过' + food, 'छोड़ा: ' + food, 'Omitido: ' + food, 'تخطيت: ' + food));
     api.tone?.(good?650:173,.06);i++;
     if(i===offers.length && clean){score+=200;bowls++;message=tr("注文どおり！  +200", "Perfect order! +200", "订单完成！+200");}
     pause=clock+(i===offers.length?1.18:.5);
@@ -105,7 +106,7 @@ export function mount(stage, api) {
       pause=0;elapsed=0;
       if(i===menus[round][2].length){
         if(round===menus.length-1){
-          active=false;api.end(gameResult(api.lang, score, `判断成功 ${right}/16 回 ・ 注文どおり ${bowls}/4 皿`, `You made ${right} of 16 correct choices and served ${bowls} of 4 orders exactly as requested.`, `判断正确${right}/16次，做对了${bowls}/4份汤。`,
+          active=false;api.end(gameResult(api.lang, score, 'cooksResult', [right, bowls], `判断成功 ${right}/16 回 ・ 注文どおり ${bowls}/4 皿`, `You made ${right} of 16 correct choices and served ${bowls} of 4 orders exactly as requested.`, `判断正确${right}/16次，做对了${bowls}/4份汤。`,
       `16 में से ${right} फैसले सही रहे। 4 में से ${bowls} सूप ऑर्डर के मुताबिक बने।`,
       `Acertaste ${right} de 16 decisiones y preparaste ${bowls} de 4 sopas tal como se pidieron.`,
       `اتخذت ${right} من أصل 16 قرارًا صحيحًا، وقدّمت ${bowls} من أصل 4 أطباق حساء مطابقة للطلب.`));return;

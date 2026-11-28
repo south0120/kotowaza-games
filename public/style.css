@@ -21,9 +21,9 @@ html:lang(en) .hero h1{font-size:clamp(1.9rem,3.6vw,3rem);letter-spacing:.015em}
 
 
 /* The page follows its reading direction. Game boards keep their own coordinates. */
-html:lang(ar),html:lang(hi){font-family:system-ui,sans-serif}
-:is(html:lang(ar),html:lang(hi)) :is(.brand,.hero h1,.hero p,.btn,.card-body h3,.section-title){letter-spacing:normal}
-html:lang(ar) .hero h1,html:lang(es) .hero h1,html:lang(hi) .hero h1{font-size:clamp(1.85rem,3.5vw,3rem)}
+html:lang(ar),html:lang(hi),html:lang(ur),html:lang(bn){font-family:system-ui,sans-serif}
+:is(html:lang(ar),html:lang(hi),html:lang(ur),html:lang(bn)) :is(.brand,.hero h1,.hero p,.btn,.card-body h3,.section-title){letter-spacing:normal}
+html:not(:lang(ja),:lang(zh),:lang(en)) .hero h1{font-size:clamp(1.85rem,3.5vw,3rem)}
 html[dir="rtl"] .badge{left:auto;right:11px}
 html[dir="rtl"] .backbtn i[data-ico="back"]{transform:scaleX(-1)}
 html[dir="rtl"] .card-body{padding-inline:17px 56px}

@@ -1,3 +1,4 @@
+import { gameNumbers } from '../intl/game-numbers.js';
 import {playText} from '../intl/play-b.js';
 
 // Pearls and eddies follow the center current. Clinging to the bank lets them pass.
@@ -46,7 +47,7 @@ export function mount(stage,api) {
     if(matched){
       const base=pearl?100:80;if(pearl)pearls++;else safe++;
       streak++;const bonus=streak%4===0?50:0;score+=base+bonus;
-      feedback=t(pearl?'catch':'dodge')+' +'+(base+bonus);
+      feedback=t(pearl?'catch':'dodge')+' '+gameNumbers(api.lang, '+'+(base+bonus));
       if(bonus)feedback+=t('combo');
       api.tone?.(pearl?730:470,.08);
     } else {

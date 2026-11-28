@@ -50,7 +50,6 @@ export const playPhrases = {
   'Paused': ['विराम', 'En pausa', 'متوقف مؤقتًا'],
 
   // The stone timer.
-  'Goal: 3y 0d<br>1 day = 0.1 s': ['लक्ष्य: 3 साल 0 दिन<br>1 दिन = 0.1 सेकंड', 'Meta: 3 años y 0 días<br>1 día = 0,1 s', 'الهدف: ثلاث سنوات كاملة<br>اليوم = 0.1 ثانية'],
   'Start': ['शुरू करें', 'Empezar', 'ابدأ'],
   'Stand up': ['उठें', 'Levantarse', 'انهض'],
   'Recorded': ['दर्ज हुआ', 'Registrado', 'سُجّل الوقت'],

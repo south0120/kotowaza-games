@@ -1,4 +1,8 @@
+import { newGameNumbers } from '../intl/game-numbers.js';
+import { roundCopy } from '../intl/rounds.js';
+import { isRtl } from '../intl/direction.js';
 const language = {
+  ...roundCopy('korea', 'result'),
   ja: {
     strand: '首飾り',
     points: '点',
@@ -64,7 +68,7 @@ const box = (c, color, x, y, w, h) => {
   c.fillRect(Math.round(x), Math.round(y), w, h);
 };
 
-function bead(c, x, y, n, on, cursor, t) {
+function bead(c, x, y, n, label, on, cursor, t) {
   const color = gems[(n + 4) % 5];
   c.save();
   c.translate(x, y);
@@ -81,7 +85,7 @@ function bead(c, x, y, n, on, cursor, t) {
     c.font = 'bold 12px monospace';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(String(n), 0, 2);
+    c.fillText(label, 0, 2);
   } else {
     box(c, '#4e564a', -2, -1, 4, 4);
   }
@@ -101,7 +105,7 @@ function bead(c, x, y, n, on, cursor, t) {
   c.restore();
 }
 
-function draw(c, path, count, cursor, useKeys, t) {
+function draw(c, path, count, cursor, useKeys, t, beadLabels) {
   box(c, '#392e39', 0, 0, W, H);
   for (let x = 1; x < W; x += 13) {
     box(c, '#684a48', x, 0, 2, H);
@@ -141,13 +145,14 @@ function draw(c, path, count, cursor, useKeys, t) {
     const n = path.indexOf(i) + 1;
     if (n && n <= count) continue;
     const [x, y] = loc(i);
-    bead(c, x, y, n, n === count + 1, useKeys && cursor === i, t);
+    bead(c, x, y, n, beadLabels[n], n === count + 1, useKeys && cursor === i, t);
   }
 }
 
 export function mount(stage, api) {
   const lang = language[api.lang] ? api.lang : 'ja';
   const text = language[lang];
+  const beadLabels = Array.from({ length: 6 }, (_, n) => newGameNumbers(lang, String(n)));
   const root = document.createElement('div');
   root.lang = lang;
   root.dir = 'ltr';
@@ -167,7 +172,7 @@ export function mount(stage, api) {
   const message = document.createElement('div');
   message.style.cssText = 'padding:7px 8px;text-align:center;background:#304946;color:#ffde9e;min-height:1.4em';
   message.setAttribute('aria-live', 'polite');
-  if (lang === 'ar') [roundText, timer, points, message].forEach(el => { el.dir = 'rtl'; });
+  if (isRtl(lang)) [roundText, timer, points, message].forEach(el => { el.dir = 'rtl'; });
   root.append(hud, canvas, message);
   stage.append(root);
   const c = canvas.getContext('2d'),
@@ -217,7 +222,7 @@ export function mount(stage, api) {
       unlockAt = 0;
       cursor = paths[round][0];
       last = -1;
-      message.textContent = text.next + ' 1';
+      message.textContent = text.next + ' ' + beadLabels[1];
     }
     return true;
   }
@@ -226,10 +231,10 @@ export function mount(stage, api) {
     if (!active || pausedAt !== null) return;
     const t = clock();
     if (!advance(t)) return;
-    roundText.textContent = text.strand + ' ' + (round + 1) + '/4';
-    timer.textContent = Math.ceil((30000 - (started === null ? 0 : t - started)) / 1000) + text.clock;
-    points.textContent = score + ' ' + text.points;
-    draw(c, paths[round], count, cursor, useKeys, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : t);
+    roundText.textContent = newGameNumbers(lang, text.strand + ' ' + (round + 1) + '/4');
+    timer.textContent = newGameNumbers(lang, Math.ceil((30000 - (started === null ? 0 : t - started)) / 1000) + text.clock);
+    points.textContent = newGameNumbers(lang, score + ' ' + text.points);
+    draw(c, paths[round], count, cursor, useKeys, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : t, beadLabels);
     frame = requestAnimationFrame(render);
   }
 
@@ -241,7 +246,7 @@ export function mount(stage, api) {
     if (index !== path[count]) {
       if (started !== null && !path.slice(0, count).includes(index)) {
         clean = false;
-        message.textContent = text.miss + ' · ' + text.next + ' ' + (count + 1);
+        message.textContent = text.miss + ' · ' + text.next + ' ' + beadLabels[count + 1];
       }
       return;
     }
@@ -253,13 +258,13 @@ export function mount(stage, api) {
     if (count === 5) {
       finished++;
       if (clean) score += 50;
-      message.textContent = text.done + (clean ? ' +50' : '');
+      message.textContent = text.done + (clean ? newGameNumbers(lang, ' +50') : '');
       if (finished === 4) {
         end();
         return;
       }
       unlockAt = t + 460;
-    } else message.textContent = text.next + ' ' + (count + 1);
+    } else message.textContent = text.next + ' ' + beadLabels[count + 1];
   }
 
   function hit(e) {

@@ -1,14 +1,16 @@
+import { actionText } from '../intl/rounds.js';
 import { gameText, gameResult, counted } from '../intl/play-a.js';
 
-const targetCs = 10950;
-const dayMs = 100;
 const daysPerYear = 365;
-const fadeStartMs = (daysPerYear + 150) * dayMs;
-const fadeEndMs = 2 * daysPerYear * dayMs;
+const targetDays = 3 * daysPerYear;
+const targetMs = 20_000;
+const sitDurationMs = 800;
+const fadeStartDays = daysPerYear + 150;
+const fadeEndDays = 2 * daysPerYear;
 
 function formatDays(days, language) {
   const years = Math.floor(days / daysPerYear), remainder = days % daysPerYear;
-  return gameText(language)(`${years}年 ${remainder}日`, `${years}y ${remainder}d`, `${years}年${remainder}天`,
+  return gameText(language).withValues('days', [years, remainder], `${years}年 ${remainder}日`, `${years}y ${remainder}d`, `${years}年${remainder}天`,
     `${years} साल ${remainder} दिन`, `${years} ${years === 1 ? "año" : "años"} ${remainder} ${remainder === 1 ? "día" : "días"}`, `سنوات: ${years} · أيام: ${remainder}`);
 }
 
@@ -157,24 +159,20 @@ const colors = {
     w: '#d9c9ac'
 };
 
-function drawMonk(g, elapsed, reducedMotion) {
-  const started = elapsed !== null;
-  const progress = started ? (reducedMotion ? 1 : Math.min(1, elapsed / .8)) : 0;
+function drawMonk(g, progress) {
   // Approach the rock, step up and then fold the legs under the robe.
   const step = Math.min(1, progress / .7);
   const eased = step * step * (3 - 2 * step);
   const x = Math.round(-46 * (1 - eased));
   const y = Math.round(4 - 18 * eased - 9 * Math.sin(Math.PI * step));
-  const pose = progress < .7 ? standingMonk : progress < .9 ? kneelingMonk : monk;
-  const bob = !reducedMotion && progress === 1 && Math.sin(elapsed * 1.2) > .8 ? -1 : 0;
+  const pose = progress < .7 ? standingMonk : progress < 1 ? kneelingMonk : monk;
   pose.forEach((row, j) => Array.from(row).forEach((token, i) => {
-    if (colors[token]) pixels(g, colors[token], x + i - 8, y + j - pose.length + (j < 10 ? bob : 0), 1, 1);
+    if (colors[token]) pixels(g, colors[token], x + i - 8, y + j - pose.length, 1, 1);
   }));
 }
 
-function paint(g, w, h, elapsed, t, reducedMotion) {
-  const seasonTime = elapsed ?? 0;
-  const phase = Math.floor(seasonTime / (36.5 / 4)) % 4,
+function paint(g, w, h, elapsedMs, sitProgress, t) {
+  const phase = Math.floor(elapsedMs * 12 / targetMs) % 4,
     c = seasons[phase];
   const horizon = Math.floor(h * .51),
     stoneY = Math.floor(h * .85),
@@ -223,7 +221,7 @@ function paint(g, w, h, elapsed, t, reducedMotion) {
   shape(g, '#70807a', [[-3, -5], [11, -9], [25, -10], [30, -4], [24, 0], [7, 1], [-6, 4], [-16, 2]]);
   pixels(g, c.moss, -22, -12, 11, 2);
   pixels(g, c.moss, 7, -14, 8, 2);
-  drawMonk(g, elapsed, reducedMotion);
+  drawMonk(g, sitProgress);
   g.restore();
   for (let i = 0; i < 19; i++) {
     const x = i * 49 % w,
@@ -258,14 +256,15 @@ export function mount(stage, api) {
   readout.setAttribute('aria-live', 'off');
   const panel = el('div', 'padding:7px 12px 9px;background:#364d4f;display:flex;align-items:center;gap:8px;justify-content:space-between', root);
   const caption = el('div', 'color:#fff3d2;font:bold 12px/1.55 system-ui,sans-serif', panel);
-  caption.innerHTML = tr("目標　3年0日<br>1日 ＝ 0.1秒", "Goal: 3y 0d<br>1 day = 0.1 s", "目标　3年0天<br>1天 = 0.1秒");
+  caption.textContent = tr.withValues('stoneGoal', [], '目標　3年＝20秒', 'Goal: 3 years = 20 s', '目标：3年＝20秒', 'लक्ष्य: 3 साल = 20 सेकंड', 'Meta: 3 años en 20 s', 'الهدف: ثلاث سنوات في 20 ثانية');
   const button = el('button', 'background:#f5d9a8;border:1px solid #f8e9c6;border-bottom:3px solid #be9b71;border-radius:6px;min-height:44px;min-width:110px;padding:5px 16px;color:#384645;font:bold 15px/1.3 system-ui,sans-serif;cursor:pointer', panel);
   readout.dir = caption.dir = button.dir = 'auto';
   button.type = 'button';
   button.textContent = tr("スタート", "Start", "开始");
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const g = canvas.getContext('2d');
-  let start = null,
+  let sitStartedAt = null,
+    seatedAt = null,
     active = true,
     frame = 0;
 
@@ -281,23 +280,25 @@ export function mount(stage, api) {
   function act() {
     if (!active) return;
     const now = performance.now();
-    if (start === null) {
-      start = now;
-      button.textContent = tr("立ち上がる", "Stand up", "站起来");
+    if (sitStartedAt === null) {
+      sitStartedAt = now;
+      button.disabled = true;
+      button.textContent = tr.withValues('sitting', [], '座っています…', 'Sitting down…', '正在坐下…', 'बैठ रहे हैं…', 'Tomando asiento…', 'يجلس الآن…');
       api.tone?.(330, .13);
       return;
     }
+    if (seatedAt === null) return;
     active = false;
     cancelAnimationFrame(frame);
     button.disabled = true;
     button.textContent = tr("記録しました", "Recorded", "已记录");
-    const elapsedMs = now - start;
+    const elapsedMs = now - seatedAt;
     const actual = Math.round(elapsedMs / 10);
-    const wholeDays = Math.floor(actual / (dayMs / 10));
-    const diff = actual - targetCs,
+    const wholeDays = Math.floor(elapsedMs * targetDays / targetMs);
+    const diff = actual - targetMs / 10,
       sign = diff < 0 ? '−' : '+';
     const seconds = (Math.abs(diff) / 100).toFixed(2),
-      days = (Math.abs(diff) / 10).toFixed(1);
+      days = (Math.abs(diff) * 10 * targetDays / targetMs).toFixed(1);
     api.tone?.(Math.abs(diff) < 50 ? 660 : 350, .22);
     const elapsedSeconds = (actual / 100).toFixed(2);
     const timing = diff === 0 ? 'Exactly on time!' : `${seconds}s (${days} ${Number(days) === 1 ? 'day' : 'days'}) ${diff < 0 ? 'early' : 'late'}.`;
@@ -305,7 +306,10 @@ export function mount(stage, api) {
     const timingHi = diff === 0 ? 'बिलकुल समय पर!' : `लक्ष्य से ${seconds} सेकंड (${days} दिन) ${diff < 0 ? 'पहले' : 'बाद'}।`;
     const timingEs = diff === 0 ? '¡Justo a tiempo!' : `Te levantaste ${seconds} s (${days} ${Number(days) === 1 ? 'día' : 'días'}) ${diff < 0 ? 'antes' : 'después'} del objetivo.`;
     const timingAr = diff === 0 ? 'في الموعد بالضبط!' : `قمت ${diff < 0 ? 'قبل الموعد' : 'بعد الموعد'} بمقدار ${seconds} ث (ما يعادل ${days} يوم).`;
-    api.end(gameResult(api.lang, Math.abs(diff),
+    api.end(gameResult(api.lang, Math.abs(diff), 'stoneResult', locale => [
+      wholeDays, elapsedSeconds, diff === 0 ? actionText(locale, 'stoneExact') :
+        actionText(locale, diff < 0 ? 'stoneEarly' : 'stoneLate', seconds, days),
+    ],
       `記録 ${formatDays(wholeDays, 'ja')}（${wholeDays}日・${elapsedSeconds}秒）　目標との差 ${sign}${seconds}秒（${sign}${days}日）`,
       `You sat for ${formatDays(wholeDays, 'en')} (${counted(wholeDays, 'day')}, ${elapsedSeconds}s). ${timing}`,
       `坐了${formatDays(wholeDays, 'zh')}（共${wholeDays}天，用时${elapsedSeconds}秒）。${timingZh}`,
@@ -324,24 +328,32 @@ export function mount(stage, api) {
   function tick() {
     if (!active) return;
     const now = performance.now();
-    const elapsedMs = start === null ? 0 : Math.max(0, now - start);
-    if (elapsedMs < fadeEndMs) {
-      const days = Math.floor(elapsedMs / dayMs);
+    const reducedMotion = motionPreference.matches;
+    const sitProgress = sitStartedAt === null ? 0 :
+      reducedMotion ? 1 : Math.min(1, (now - sitStartedAt) / sitDurationMs);
+    if (seatedAt === null && sitProgress === 1) {
+      seatedAt = now;
+      button.disabled = false;
+      button.textContent = tr("立ち上がる", "Stand up", "站起来");
+    }
+    const elapsedMs = seatedAt === null ? 0 : now - seatedAt;
+    const elapsedDays = elapsedMs * targetDays / targetMs;
+    if (elapsedDays < fadeEndDays) {
+      const days = Math.floor(elapsedDays);
       const text = formatDays(days, api.lang);
       if (readout.textContent !== text) readout.textContent = text;
-      readout.style.opacity = String(Math.min(1, (fadeEndMs - elapsedMs) / (fadeEndMs - fadeStartMs)));
+      readout.style.opacity = String(Math.min(1, (fadeEndDays - elapsedDays) / (fadeEndDays - fadeStartDays)));
     } else if (!readout.hidden) {
       readout.hidden = true;
       readout.style.opacity = '0';
       readout.textContent = '';
       readout.setAttribute('aria-hidden', 'true');
     }
-    const reducedMotion = motionPreference.matches;
-    paint(g, canvas.width, canvas.height, start === null ? null : elapsedMs / 1000, reducedMotion ? 0 : now / 1000, reducedMotion);
+    paint(g, canvas.width, canvas.height, elapsedMs, sitProgress, reducedMotion ? 0 : now / 1000);
     frame = requestAnimationFrame(tick);
   }
   function tapScene() {
-    if (start !== null) act();
+    if (seatedAt !== null) act();
   }
   button.addEventListener('click', act);
   canvas.addEventListener('pointerdown', tapScene);

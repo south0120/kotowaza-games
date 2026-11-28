@@ -1,3 +1,4 @@
+import { isRtl } from './intl/direction.js';
 import { gamesFor } from './intl/index.js';
 import { ui, initialLanguage, languageTags } from './intl/ui.js';
 const main = document.querySelector('#main');
@@ -53,9 +54,10 @@ function localizeShell() {
   games = gamesFor(lang);
   byId = Object.fromEntries(games.map(g => [g.id, g]));
   document.documentElement.lang = languageTags[lang];
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  number = new Intl.NumberFormat(languageTags[lang]);
-  decimal = new Intl.NumberFormat(languageTags[lang], {minimumFractionDigits:2, maximumFractionDigits:2});
+  document.documentElement.dir = isRtl(lang) ? 'rtl' : 'ltr';
+  const numberLocale = lang === 'ur' ? 'ur-u-nu-arabext' : languageTags[lang];
+  number = new Intl.NumberFormat(numberLocale);
+  decimal = new Intl.NumberFormat(numberLocale, {minimumFractionDigits:2, maximumFractionDigits:2});
   languageSelect.value = lang;
   document.querySelector('#language-label').textContent = words.language;
   document.querySelector('.brand').setAttribute('aria-label', words.brandHome);

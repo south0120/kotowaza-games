@@ -92,7 +92,7 @@ export function mount(stage, api) {
   const wind = () => WINDS[turn];
   const flightTime = Math.sqrt(2*(EYE_Y-START_Y)/GRAVITY);
   function updateCounter(left) {
-    counter.textContent = tr(`あと${left}滴 ｜ ${score}点`, `${left} ${left === 1 ? 'drop' : 'drops'} left · ${score} pts`, `剩余${left}滴 ｜ ${score}分`,
+    counter.textContent = tr.withValues('drops', [left, score], `あと${left}滴 ｜ ${score}点`, `${left} ${left === 1 ? 'drop' : 'drops'} left · ${score} pts`, `剩余${left}滴 ｜ ${score}分`,
       `${left} ${left === 1 ? "बूँद" : "बूँदें"} शेष · ${score} अंक`,
       `${left} ${left === 1 ? "gota" : "gotas"} · ${score} pts`,
       `قطرات متبقية: ${left} · النقاط: ${score}`);
@@ -121,7 +121,7 @@ export function mount(stage, api) {
     lastTrail.push([x,EYE_Y]);
     phase='result'; resultAge=0; updateCounter(4 - turn);
     const miss=dist<14?tr("目のわき！", "So close!", "差一点！"):dist<23?tr("ほっぺ！", "On the cheek!", "滴到脸颊了！"):tr("はずれ！", "Miss!", "没滴中！");
-    notice.textContent=points===100 ? tr('ど真ん中！ ＋100点', 'Bullseye! +100 pts', '命中正中间！+100分') : points>0 ? tr(`命中！ ＋${points}点`, `On target! +${points} pts`, `滴中了！+${points}分`,
+    notice.textContent=points===100 ? tr('ど真ん中！ ＋100点', 'Bullseye! +100 pts', '命中正中间！+100分') : points>0 ? tr.withValues('onTarget', [points], `命中！ ＋${points}点`, `On target! +${points} pts`, `滴中了！+${points}分`,
       `निशाना लगा! +${points} अंक`,
       `¡Acertaste! +${points} pts`,
       `أصبت! +${points} نقطة`) : miss + tr(' 0点',' 0 pts',' 0分');
@@ -193,7 +193,7 @@ export function mount(stage, api) {
   }
   function end() {
     active=false;
-    api.end(gameResult(api.lang, score, `5滴の合計 ${score} / 500点`, `Five drops scored ${score} out of 500.`, `5滴眼药水共得${score}分，满分500分。`,
+    api.end(gameResult(api.lang, score, 'eyeResult', [score], `5滴の合計 ${score} / 500点`, `Five drops scored ${score} out of 500.`, `5滴眼药水共得${score}分，满分500分。`,
       `पाँच बूँदों में आपको 500 में से ${score} अंक मिले।`,
       `Con cinco gotas conseguiste ${score} de 500 puntos.`,
       `أحرزت ${score} من أصل 500 نقطة بخمس قطرات.`));

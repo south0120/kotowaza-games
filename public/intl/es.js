@@ -107,11 +107,11 @@ export const catalog = {
     example: 'Remendó la costura suelta esa misma noche, antes de que se abriera un agujero grande en el abrigo.'
   },
   stone: {
-    title: 'Tres años sobre una piedra', country: 'Japón', genre: 'Cálculo del tiempo', time: 'Unos 110 s',
+    title: 'Tres años sobre una piedra', country: 'Japón', genre: 'Cálculo del tiempo', time: 'Unos 20 s',
     hero: 'Siéntate en la piedra y mira pasar las estaciones.\n¿Te levantarás al cumplirse exactamente tres años?',
-    how: 'Pulsa el botón de inicio para sentarte y empezar a contar los días. Al cabo de 1 año y 150 días el contador empieza a desvanecerse. Al llegar a 2 años desaparece. Levántate cuando creas que han pasado exactamente 3 años.',
+    how: 'Pulsa el botón de inicio para sentarte. El día cero empieza al quedar sentado. El contador empieza a desaparecer al año y 150 días y se oculta a los dos años. Levántate cuando el invierno dé paso a la primavera por tercera vez.',
     key: 'Espacio o Intro para empezar o levantarte.',
-    score: 'Un día dura 0,1 segundos. Cuanto más te acerques a los 3 años (1095 días, o 109,5 segundos), mejor será tu puesto.',
+    score: 'Tres años (1095 días) pasan en 20 segundos desde que te sientas. Cuanto menor sea la diferencia, mejor será tu puesto.',
     reading: 'Ishi no ue ni mo sannen', meaning: 'La paciencia y la constancia ante una dificultad pueden acabar dando fruto.',
     example: 'Después de practicar cada mañana, por fin pude tocar la pieza entera de principio a fin.'
   },

@@ -1,4 +1,8 @@
+import { newGameNumbers } from '../intl/game-numbers.js';
+import { roundCopy } from '../intl/rounds.js';
+import { isRtl } from '../intl/direction.js';
 const copy = {
+  ...roundCopy('usa', 'detail', (perfect, good) => [perfect + good, perfect]),
   ja:{score:'得点',stitch:'針',tip:'針先が金の輪に重なったらタップ',perfect:'ぴったり！',good:'縫えた！',miss:'輪から外れた',late:'時間切れ',label:'金色の輪を狙い、タップかスペースで一針縫う。',detail:(p,g)=>'9か所のうち'+(p+g)+'か所を繕った。中心に通した針は'+p+'本！'},
   en:{score:'Score',stitch:'Stitch',tip:'Tap when the tip meets the ring',perfect:'Right in the center!',good:'Mended!',miss:'Missed the ring',late:'Time’s up',label:'Tap or press Space to sew when the needle tip meets the gold ring.',detail:(p,g)=>'Tears mended: '+(p+g)+' of 9. Center hits: '+p+'.'},
   zh:{score:'得分',stitch:'针',tip:'针尖对准金环时轻点屏幕',perfect:'正中圆心！',good:'缝好了！',miss:'偏离了金环',late:'时间到了',label:'针尖对准金环时，点击或按空格键落针。',detail:(p,g)=>'补好了9处裂口中的'+(p+g)+'处，其中'+p+'针命中圆心！'},
@@ -54,7 +58,7 @@ export function mount(stage,api){
     if(stroke){g.strokeStyle=c;g.lineWidth=stroke;g.stroke();}else{g.fillStyle=c;g.fill();}
   }
   function label(s,x,y,size,c,align='center'){
-    g.textAlign=align;g.textBaseline='middle';g.fillStyle=c;g.font='bold '+size+'px system-ui,sans-serif';g.direction=lang==='ar'?'rtl':'ltr';g.fillText(s,x,y,298);
+    g.textAlign=align;g.textBaseline='middle';g.fillStyle=c;g.font='bold '+size+'px system-ui,sans-serif';g.direction=isRtl(lang)?'rtl':'ltr';g.fillText(newGameNumbers(lang,s),x,y,298);
   }
   function draw(){
     const [cloth,shadow,seam]=colors[round%3],cy=Math.round(h*.51),r=radius();

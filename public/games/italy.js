@@ -1,9 +1,13 @@
+import { newGameNumbers } from '../intl/game-numbers.js';
+import { roundCopy } from '../intl/rounds.js';
+import { isRtl } from '../intl/direction.js';
 const recipes = [
   {marks:8,rx:1,ry:1,glaze:'#e6a665',spice:'#9c6f4d'},
   {marks:10,rx:1.13,ry:.82,glaze:'#cf8590',spice:'#eabc9b'},
   {marks:12,rx:1,ry:.98,glaze:'#daad62',spice:'#936952'},
 ];
 const copy = {
+  ...roundCopy('italy', 'result'),
   ja:{unit:' 秒',tray:'生地',points:'点',hint:'光る印を順番になぞる',key:'次のキー',baked:'輪っかが焼けた！',open:'今度は穴なし！',label:'光る印をなぞって、生地の輪を閉じる',result:(n,p)=>'焼けた輪 '+n+'/3 個・通った印 '+p+'/30'},
   en:{unit:' s',tray:'Tray',points:'pts',hint:'Trace the glowing dots in order',key:'Next key',baked:'A perfect ring!',open:'This one has no hole!',label:'Trace each glowing dot to close the dough ring',result:(n,p)=>'Closed rings: '+n+'/3 · Dots traced: '+p+'/30'},
   zh:{unit:' 秒',tray:'面团',points:'分',hint:'依次划过发光的标记',key:'下个按键',baked:'烤成圈了！',open:'这次烤出来没有洞！',label:'依次划过发光标记，把面团接成环',result:(n,p)=>'烤成环 '+n+'/3 个 · 经过标记 '+p+'/30'},
@@ -26,7 +30,7 @@ export function mount(stage,api){
   canvas.setAttribute('aria-label',l.label);canvas.tabIndex=0;field.append(canvas);
   const foot=el('div','min-height:36px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-around;gap:5px;padding:5px;color:#ffe9bd;font-size:clamp(11px,3.1vw,14px);line-height:1.2');
   const note=el('output','text-align:center',l.hint),shortcut=el('span','color:#f6cea4;white-space:nowrap');note.setAttribute('aria-live','polite');foot.append(note,shortcut);
-  if(lang==='ar') [tray,seconds,points,note,shortcut].forEach(item=>{item.dir='rtl';});
+  if(isRtl(lang)) [tray,seconds,points,note,shortcut].forEach(item=>{item.dir='rtl';});
   const physicalArrow=document.createElement('bdi'); physicalArrow.dir='ltr';
   root.append(head,field,foot);stage.replaceChildren(root);
   const ctx=canvas.getContext('2d'),controller=new AbortController();
@@ -46,15 +50,15 @@ export function mount(stage,api){
     return Math.abs(dx)>=Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp');
   }
   function status(){
-    tray.textContent=l.tray+' '+(level+1)+'/3';seconds.textContent=Math.ceil(Math.max(0,countdown))+l.unit;
-    points.textContent=score+' '+l.points;
+    tray.textContent=newGameNumbers(lang,l.tray+' '+(level+1)+'/3');seconds.textContent=newGameNumbers(lang,Math.ceil(Math.max(0,countdown))+l.unit);
+    points.textContent=newGameNumbers(lang,score+' '+l.points);
     if(rest){shortcut.replaceChildren();return;}
     physicalArrow.textContent=arrows[arrow()];
     shortcut.replaceChildren(document.createTextNode(l.key+' '),physicalArrow);
   }
   function bake(closed) {
     if(rest)return;if(closed){rings++;score+=60;api.tone?.(742,.13);}else api.tone?.(200,.08);
-    rest=1.05;note.textContent=closed?l.baked+' +60':l.open;pointer=null;previous=null;status();
+    rest=1.05;note.textContent=closed?newGameNumbers(lang,l.baked+' +60'):l.open;pointer=null;previous=null;status();
   }
   function advance(){
     if(!active||rest)return;
@@ -135,7 +139,7 @@ export function mount(stage,api){
       ctx.fillStyle='#4e646a';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-4*scale,-13*scale);ctx.lineTo(4*scale,-13*scale);ctx.closePath();ctx.fill();
       ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.moveTo(-4*scale,-11*scale);ctx.lineTo(-9*scale,-34*scale);ctx.lineTo(8*scale,-37*scale);ctx.lineTo(4*scale,-11*scale);ctx.fill();
       rect(-8*scale,-32*scale,15*scale,5*scale,'#d9978a');ctx.restore();
-      if(clock-lastMark<.24){ctx.font='bold 14px system-ui';ctx.fillStyle='#587a6a';ctx.fillText('+10',x-10,y);}
+      if(clock-lastMark<.24){ctx.font='bold 14px system-ui';ctx.fillStyle='#587a6a';ctx.fillText(newGameNumbers(lang,'+10'),x-10,y);}
     } else if(current===rr.marks) {
       const pulse=Math.sin(clock*6)*2;
       for(let i=0;i<3;i++){const sx=x+(i-1)*13*scale,sy=y-3*scale+Math.sin(i)*7+pulse;
@@ -150,7 +154,7 @@ export function mount(stage,api){
     if(rest){rest-=dt;if(rest<=0){rest=0;if(level===2){
       active=false;const details=Object.fromEntries(Object.entries(copy).map(([k,v])=>[k,v.result(rings,traced)]));api.end({score,detail:details[lang],details});return;
     }level++;current=0;countdown=10;lastMark=-10;previous=null;pointer=null;note.textContent=l.hint;status();}}
-    else {countdown-=dt;seconds.textContent=Math.ceil(Math.max(0,countdown))+l.unit;if(countdown<=0)bake(false);}
+    else {countdown-=dt;seconds.textContent=newGameNumbers(lang,Math.ceil(Math.max(0,countdown))+l.unit);if(countdown<=0)bake(false);}
     draw();raf=requestAnimationFrame(frame);
   }
   status();draw();raf=requestAnimationFrame(frame);

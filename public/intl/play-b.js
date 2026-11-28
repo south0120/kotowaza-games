@@ -1,3 +1,5 @@
+import { isRtl } from './direction.js';
+import { fill, rounds } from './rounds.js';
 import {hi} from './play-b-hi.js';
 import {es} from './play-b-es.js';
 import {ar} from './play-b-ar.js';
@@ -87,8 +89,8 @@ const copy = {
 };
 
 const columns = {ja: 0, en: 1, zh: 2};
-const dictionaries = {hi, es, ar};
-const locales = ['ja', 'en', 'zh', 'hi', 'es', 'ar'];
+const dictionaries = {hi, es, ar, ...rounds};
+const locales = [...Object.keys(columns), ...Object.keys(dictionaries)];
 
 export function playText(game, lang = 'ja') {
   const active = locales.includes(lang) ? lang : 'ja';
@@ -96,10 +98,10 @@ export function playText(game, lang = 'ja') {
     const pattern = Object.hasOwn(columns, locale)
       ? copy[game][key][columns[locale]]
       : dictionaries[locale][game][key];
-    return pattern.replace(/\{(\d+)\}/g, (_, i) => String(values[i]));
+    return fill(pattern, values, locale);
   }
   const t = (key, ...values) => format(active, key, values);
-  t.direction = active === 'ar' ? 'rtl' : 'ltr';
+  t.direction = isRtl(active) ? 'rtl' : 'ltr';
   t.result = (key, ...values) => {
     const details = Object.fromEntries(locales.map(locale => [locale, format(locale, key, values)]));
     return {detail: details[active], details};

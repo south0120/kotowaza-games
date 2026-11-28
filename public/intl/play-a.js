@@ -1,19 +1,21 @@
+import { rounds, actionText } from './rounds.js';
+import { gameNumbers } from './game-numbers.js';
 import { playPhrases } from './play-a-extra.js';
 
-const addedLanguages = ['hi', 'es', 'ar'];
-const digitSets = { hi: '०१२३४५६७८९', ar: '٠١٢٣٤٥٦٧٨٩' };
+export { gameNumbers };
 
-// Keep signed scores, fractions and decimal times in reading order inside Arabic text.
-export function gameNumbers(language, text) {
-  const digits = digitSets[language];
-  if (!digits) return language === 'es' ? String(text).replace(/(\d)\.(?=\d)/g, '$1,') : text;
-  return String(text).replace(/[+−-]?\d+(?:\.\d+)?(?:\s*\/\s*[+−-]?\d+(?:\.\d+)?)*/g, raw => {
-    const value = raw.replace(/\d/g, c => digits[Number(c)]);
-    return language === 'ar' ? '\u2066' + value.replace('.', '٫') + '\u2069' : value;
-  });
-}
+const addedLanguages = ['hi', 'es', 'ar'];
 
 export function gameText(language) {
+  const fixed = rounds[language]?.fixed;
+  const active = fixed ? (_ja, en) => gameNumbers(language, fixed[en]) : originalText(language);
+  active.withValues = (key, values, ...originals) => fixed
+    ? actionText(language, key, ...values)
+    : active(...originals);
+  return active;
+}
+
+function originalText(language) {
   if (language === 'en') return (_ja, en) => en;
   if (language === 'zh') return (_ja, _en, zh) => zh;
   const index = addedLanguages.indexOf(language);
@@ -29,7 +31,11 @@ export function counted(value, singular, plural = singular + 's') {
 }
 
 // Keep all result descriptions with the score so a finished game can switch languages.
-export function gameResult(language, score, ja, en, zh, hi, es, ar) {
+export function gameResult(language, score, key, values, ja, en, zh, hi, es, ar) {
   const details = { ja, en, zh, hi: gameNumbers('hi', hi), es: gameNumbers('es', es), ar: gameNumbers('ar', ar) };
+  for (const locale of Object.keys(rounds)) {
+    const slots = typeof values === 'function' ? values(locale) : values;
+    details[locale] = actionText(locale, key, ...slots);
+  }
   return { score, detail: details[language] ?? ja, details };
 }
