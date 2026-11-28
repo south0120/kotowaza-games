@@ -163,7 +163,7 @@ export const catalog = {
   rabbits: {
     title: 'Quem persegue duas lebres não pega nenhuma', country: 'Japão', genre: 'Cerca de um só traço', time: '35 s',
     hero: 'Dois coelhos, uma cerca curta.\nEspere o momento em que eles pulam para perto um do outro!',
-    how: 'Desenhe uma cerca fechada com um só traço ao redor dos coelhos em movimento. O comprimento é limitado, então espere que os dois se aproximem.',
+    how: 'A cerca tem comprimento limitado. Quando os coelhos se aproximarem, dê uma volta ao redor dos dois com um só traço. Volte para perto do ponto de partida e, quando aparecer uma linha ligando as pontas, levante o dedo para fechar a cerca.',
     key: 'Setas para mover o cursor. Espaço para começar ou terminar a cerca.',
     score: 'Cercar um coelho vale 100 pontos. Se pegar os dois na mesma cerca, você ganha 300.',
     reading: 'Nito o ou mono wa itto o mo ezu', meaning: 'Tentar conseguir duas coisas ao mesmo tempo pode fazer você perder as duas.',

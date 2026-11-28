@@ -162,8 +162,8 @@ export default {
   },
   rabbits: {
     short: 'Acabou a cerca!', open: 'Feche a cerca!', double: 'Os dois coelhos! +300', single: 'Um coelho! +100', escape: 'Escaparam!',
-    points: '{0} pts', hud: 'Cercas: {0} · {1} s', prompt: 'Feche a cerca ao redor dos coelhos',
-    help: 'Desenhe uma cerca ao redor dos coelhos. Volte ao início do traço e levante o dedo. Você tem cinco cercas. No teclado, mova o cursor com as setas e comece ou termine a cerca com espaço.',
+    points: '{0} pts', hud: 'Cercas: {0} · {1} s', prompt: 'Cerque. As pontas se ligaram? Solte!',
+    help: 'Faça a volta ao redor dos coelhos e volte para perto do início do traço. Quando aparecer uma linha ligando as pontas, levante o dedo para fechar a cerca. Você tem cinco cercas. Use as setas para mover o cursor e a barra de espaço para começar ou fechar a cerca.',
     result: 'Cercas desenhadas: {0}. Vezes em que pegou os dois juntos: {1}.'
   },
   detour: {

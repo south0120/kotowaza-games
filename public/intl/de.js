@@ -164,7 +164,7 @@ export const catalog = {
   rabbits: {
     title: 'Wer zwei Hasen jagt, fängt keinen', country: 'Japan', genre: 'Zäune zeichnen', time: '35 s',
     hero: 'Zwei flinke Hasen, ein kurzer Zaun.\nWarte, bis sie nah beieinander sind!',
-    how: 'Ziehe in einem Zug einen geschlossenen Zaun um die laufenden Hasen. Dein Zaun ist nur begrenzt lang. Warte auf den Moment, in dem beide dicht zusammen sind.',
+    how: 'Dein Zaun ist nur begrenzt lang. Warte, bis die beiden Hasen dicht beieinander sind, und umrunde sie in einem Zug. Kehre in die Nähe des Startpunkts zurück. Sobald eine Hilfslinie die beiden Enden verbindet, hebe den Finger, um den Zaun zu schließen.',
     key: 'Bewege dich mit den Pfeiltasten. Mit der Leertaste beginnst und beendest du den Zaun.',
     score: 'Ein Hase im Zaun bringt 100 Punkte. Fängst du beide im selben Zaun, bekommst du 300.',
     reading: 'Nito o ou mono wa itto o mo ezu', meaning: 'Wer zwei Ziele zugleich verfolgt, riskiert, am Ende keines von beiden zu erreichen.',

@@ -163,7 +163,7 @@ export const catalog = {
   rabbits: {
     title: 'Quien persigue dos liebres no atrapa ninguna', country: 'Japón', genre: 'Cercas de un trazo', time: '35 s',
     hero: 'Dos conejos y una cerca de longitud limitada.\n¡Espera a que se acerquen de un salto!',
-    how: 'Dibuja de un solo trazo una cerca cerrada alrededor de los conejos que corren. La cerca tiene una longitud limitada, así que aprovecha el momento en que se acerquen.',
+    how: 'La cerca tiene una longitud limitada. Cuando los conejos se acerquen, rodea a los dos de un solo trazo. Vuelve cerca del punto de partida y levanta el dedo cuando aparezca la línea que une los extremos para cerrar la cerca.',
     key: 'Flechas para moverte. Espacio para empezar o terminar la cerca.',
     score: 'Encerrar a un conejo vale 100 puntos. Si atrapas a los dos en la misma cerca, ganas 300.',
     reading: 'Nito o ou mono wa itto o mo ezu', meaning: 'Si intentas conseguir dos cosas a la vez, corres el riesgo de perder las dos.',

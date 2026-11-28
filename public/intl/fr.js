@@ -166,7 +166,7 @@ export const catalog = {
   rabbits: {
     title: 'Qui court deux lièvres à la fois n’en prend aucun', country: 'Japon', genre: 'Enclos à tracer', time: '35 s',
     hero: 'Deux lapins et une clôture un peu courte.\nAttends qu’ils se rapprochent d’un bond !',
-    how: 'Trace d’un seul geste une clôture fermée autour des lapins. Sa longueur est limitée : profite du moment où ils se rapprochent.',
+    how: 'Ta clôture a une longueur limitée. Quand les deux lapins se rapprochent, trace une boucle autour d’eux d’un seul geste. Reviens près du point de départ et lève le doigt dès qu’un trait relie les deux bouts pour fermer la clôture.',
     key: 'Flèches pour déplacer le tracé, Espace pour commencer ou fermer la clôture.',
     score: 'Un lapin enfermé vaut 100 points. Deux lapins dans le même enclos en valent 300.',
     reading: 'Nito o ou mono wa itto o mo ezu', meaning: 'À poursuivre deux objectifs à la fois, on risque de les manquer tous les deux.',

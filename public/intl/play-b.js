@@ -35,8 +35,8 @@ const copy = {
     escape: ['すり抜けられた！', 'They slipped away!', '兔子溜走了！'],
     points: ['{0}点', '{0} pts', '{0}分'],
     hud: ['柵 {0}本　{1}秒', 'Fences: {0} · {1}s', '篱笆 {0}段　{1}秒'],
-    prompt: ['一筆で、ウサギのまわりに柵を閉じよう', 'Draw one closed loop around the rabbits', '一笔画出闭合的篱笆，把兔子围住'],
-    help: ['ウサギを囲って出発点に戻り、指を離す。柵は5本。矢印でカーソル、スペースで描き始め・決定。', 'Draw a fence around the rabbits. Return to the starting point and lift your finger. You have five fences. Arrow keys move the cursor and Space starts or finishes a fence.', '画篱笆围住兔子，回到起点再松手。共有五段篱笆。方向键移动光标，空格键开始画或确认。'],
+    prompt: ['ウサギを囲って、始点につながる線が出たら離そう', 'Draw a loop. Release when the ends link.', '围住兔子，两端出现连线时松手'],
+    help: ['ウサギをぐるっと囲って始点の近くに戻ろう。両端をつなぐ線が出たら、指を離すと柵が閉じるよ。柵は5本。矢印キーでカーソルを動かし、スペースキーで描き始め・確定。', 'Draw a loop around the rabbits and return near the start. When a line links the two ends, lift your finger to close the fence. You have five fences. Use the arrow keys to move the cursor and Space to start or finish a fence.', '绕着兔子画一圈，回到起点附近。两端之间出现连线时松手，篱笆就会合拢。共有五段篱笆。用方向键移动光标，按空格键开始画或确认。'],
     result: ['柵を {0}回張り、二兎同時に {1}回つかまえた！', 'Fences drawn: {0}. Double catches: {1}.', '共围了{0}次篱笆，其中{1}次同时抓到了两只兔子！']
   },
   detour: {

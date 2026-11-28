@@ -14,8 +14,8 @@ export const es = {
   rabbits: {
     short: '¡La cerca es muy corta!', open: '¡Cierra la cerca!', double: '¡Los dos conejos! +300', single: '¡Un conejo! +100',
     escape: '¡Se escaparon!', points: '{0} pts', hud: 'Cercas: {0} · {1} s',
-    prompt: 'Rodea los conejos de un solo trazo',
-    help: 'Dibuja una cerca alrededor de los conejos. Vuelve al punto de partida y levanta el dedo. Tienes cinco cercas. Mueve el cursor con las flechas y pulsa la barra espaciadora para empezar o cerrar la cerca.',
+    prompt: 'Rodea y suelta cuando se unan los extremos',
+    help: 'Rodea los conejos y vuelve cerca del inicio del trazo. Cuando aparezca una línea entre los dos extremos, levanta el dedo para cerrar la cerca. Tienes cinco cercas. Mueve el cursor con las flechas y pulsa la barra espaciadora para empezar o cerrar la cerca.',
     result: 'Cercas trazadas: {0}. Capturas dobles: {1}.'
   },
   detour: {

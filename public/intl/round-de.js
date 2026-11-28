@@ -173,8 +173,8 @@ export default {
     "escape": "Entwischt!",
     "points": "{0} Pkt.",
     "hud": "Zäune: {0} · {1} s",
-    "prompt": "Zieh einen geschlossenen Zaun um die Hasen",
-    "help": "Zieh einen Zaun um die Hasen, kehre zum Startpunkt zurück und lass los. Du hast fünf Zäune. Die Pfeiltasten bewegen den Zeiger. Mit der Leertaste beginnst und beendest du einen Zaun.",
+    "prompt": "Zieh einen Kreis. Enden verbunden? Lass los!",
+    "help": "Zieh einen Zaun um die Hasen und kehre in die Nähe des Startpunkts zurück. Sobald eine Linie beide Enden verbindet, lass los, um den Zaun zu schließen. Du hast fünf Zäune. Mit den Pfeiltasten bewegst du den Zeiger und mit der Leertaste beginnst oder schließt du den Zaun.",
     "result": "Gezogene Zäune: {0}. Beide Hasen gefangen: {1}-mal."
   },
   "detour": {

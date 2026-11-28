@@ -173,8 +173,8 @@ export default {
     "escape": "Kelincinya lolos!",
     "points": "{0} poin",
     "hud": "Pagar: {0} · {1} dtk",
-    "prompt": "Gambar pagar tertutup di sekeliling kelinci",
-    "help": "Gambar pagar mengelilingi kelinci. Kembali ke titik awal, lalu angkat jari. Kamu punya lima pagar. Tombol panah untuk bergerak dan spasi untuk memulai atau menutup pagar.",
+    "prompt": "Lingkari. Ujung tersambung? Angkat jari!",
+    "help": "Lingkari kelinci lalu kembali mendekati titik awal. Saat muncul garis yang menyambungkan kedua ujung pagar, angkat jari untuk menutupnya. Kamu punya lima pagar. Gunakan tombol panah untuk menggerakkan kursor dan spasi untuk memulai atau menutup pagar.",
     "result": "Pagar yang digambar: {0}. Dua kelinci terkurung sekaligus: {1} kali."
   },
   "detour": {

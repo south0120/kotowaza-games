@@ -1,6 +1,7 @@
 import {playText} from '../intl/play-b.js';
 
-const stringLength=295;
+const stringLength=330;
+const snapDistance=36;
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function inside(polygon,x,y){
   let contained=false;
@@ -78,25 +79,47 @@ export function mount(stage, api) {
     if(!alive||time<pauseUntil||closing||finger!==null||pt[0]<10||pt[0]>310||pt[1]<65||pt[1]>258)return;
     finger=id;trail=[pt];spent=0;notice='';
   }
+  function hasBend(){
+    const [startX,startY]=trail[0];
+    const edge=trail.find(pt=>dist(trail[0],pt)>=6);
+    if(!edge)return false;
+    const dx=edge[0]-startX,dy=edge[1]-startY;
+    const threshold=3*Math.hypot(dx,dy);
+    return trail.some(([x,y])=>Math.abs(dx*(y-startY)-dy*(x-startX))>=threshold);
+  }
+  function canClose(){
+    return spent>=18 && dist(trail[0],trail.at(-1))<=snapDistance && hasBend();
+  }
   function extend(pt){
     if(finger===null)return;
     pt=[Math.max(8,Math.min(312,pt[0])),Math.max(63,Math.min(260,pt[1]))];
-    const d=dist(trail.at(-1),pt);if(d<1.5)return;
+    const last=trail.at(-1), d=dist(last,pt);
+    if(d<1.5)return;
+    const remaining=stringLength-spent;
+    if(d>=remaining){
+      const fraction=remaining/d;
+      trail.push([last[0]+(pt[0]-last[0])*fraction,last[1]+(pt[1]-last[1])*fraction]);
+      spent=stringLength;
+      seal(true);
+      return;
+    }
     spent+=d;trail.push(pt);
-    if(spent>stringLength)seal();
   }
-  function seal(){
+  function seal(outOfFence=false){
     if(finger===null)return;
     finger=null;
-    if(spent<18){trail=[];return;}
-    const join=dist(trail[0],trail.at(-1));
-    const valid=join<20 && spent+join<=stringLength;
+    const valid=canClose();
+    // A tap or a retraced line has no interior and can be redrawn for free.
+    if(!valid && (spent<18 || !hasBend())){trail=[];spent=0;return;}
     held=[rabbitAt(0,time),rabbitAt(1,time)];
-    const count=valid?held.filter(([x,y])=>inside(trail,x,y)).length:0;
+    const count=valid?held.filter(([x,y],id)=>{
+      const bodyY=y-6-Math.abs(Math.sin(time*7+id*2))*4;
+      return inside(trail,x,bodyY)||inside(trail,x,y);
+    }).length:0;
     const points=[0,100,300][count];
     score+=points;if(count===2)duos++;
     if(valid)trail.push(trail[0]);
-    notice=t(spent+join>stringLength?'short':!valid?'open':count===2?'double':count===1?'single':'escape');
+    notice=t(!valid?(outOfFence?'short':'open'):count===2?'double':count===1?'single':'escape');
     attempt++;pauseUntil=time+1.0;closing=attempt>=5;api.tone?.(count===2?815:count===1?620:225,.12);
   }
   function update(){
@@ -143,8 +166,15 @@ export function mount(stage, api) {
     }
     positions.map((pt,i)=>({pt,i})).sort((a,b)=>a.pt[1]-b.pt[1]).forEach(({pt,i})=>bunny(i,...pt));
     if(trail.length){
-      if(trail.length>1){line(trail,'#646049',4.5);line(trail,spent>stringLength?'#b96b4f':'#efd18d',2);}
+      if(trail.length>1){line(trail,'#646049',4.5);line(trail,'#efd18d',2);}
       let last=trail[0];for(const pt of trail){if(dist(pt,last)>16){box(pt[0]-1.5,pt[1]-5,3,7,'#816346');last=pt;}}
+      if(finger!==null && canClose()){
+        g.save();g.setLineDash([5,3]);
+        line([trail.at(-1),trail[0]],'#23594e',4);
+        line([trail.at(-1),trail[0]],'#caffd9',2);
+        g.restore();
+        circle(...trail[0],9,'#caffd9');
+      }
       circle(...trail[0],6,'#835f46');circle(...trail[0],3,'#fcd28d');
     }
     if(keyboard){circle(...cursor,4,'#f9eacc');}
@@ -158,7 +188,7 @@ export function mount(stage, api) {
   });
   on(canvas,'pointermove',e=>{if(e.pointerId===finger)extend(point(e));});
   on(canvas,'pointerup',e=>{if(e.pointerId===finger){extend(point(e));seal();}});
-  on(canvas,'pointercancel',()=>{finger=null;trail=[];spent=0;});
+  on(canvas,'pointercancel',e=>{if(e.pointerId===finger){finger=null;trail=[];spent=0;}});
   on(window,'keydown',e=>{
     if(!alive||e.altKey||e.ctrlKey||e.metaKey)return;
     const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];

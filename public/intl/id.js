@@ -163,7 +163,7 @@ export const catalog = {
   rabbits: {
     title: 'Mengejar dua kelinci, tak tertangkap satu pun', country: 'Jepang', genre: 'Menggambar pagar', time: '35 detik',
     hero: 'Dua kelinci lincah, satu pagar pendek.\nTunggu sampai mereka melompat berdekatan!',
-    how: 'Gambar pagar tertutup mengelilingi kelinci dalam satu tarikan. Panjangnya terbatas, jadi pilih saat kedua kelinci berdekatan.',
+    how: 'Panjang pagar terbatas. Saat kedua kelinci berdekatan, lingkari keduanya dalam satu tarikan. Kembali ke dekat titik awal, lalu angkat jari saat garis penghubung kedua ujung muncul agar pagar tertutup.',
     key: 'Gerakkan penunjuk dengan tombol panah. Tekan spasi untuk memulai atau menutup pagar.',
     score: 'Satu kelinci dalam pagar bernilai 100 poin. Jika keduanya masuk ke pagar yang sama, kamu mendapat 300 poin.',
     reading: 'Nito o ou mono wa itto o mo ezu', meaning: 'Mengejar dua tujuan sekaligus bisa membuat kita kehilangan keduanya.',

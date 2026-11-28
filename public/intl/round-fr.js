@@ -156,8 +156,8 @@ export default {
   rabbits: {
     short: 'Plus de clôture !', open: 'Ferme la boucle !', double: 'Les deux lapins ! +300',
     single: 'Un lapin ! +100', escape: 'Ils ont filé !', points: '{0} pts', hud: 'Clôtures : {0} · {1} s',
-    prompt: 'Ferme la clôture autour des lapins',
-    help: 'Trace une clôture autour des lapins. Reviens au point de départ et lève le doigt. Tu disposes de cinq clôtures. Au clavier, déplace le curseur avec les flèches et appuie sur Espace pour commencer ou finir le tracé.',
+    prompt: 'Fais le tour. Les bouts se relient ? Lâche !',
+    help: 'Fais le tour des lapins et reviens près du point de départ. Quand un trait relie les deux bouts, lève le doigt pour fermer la clôture. Tu as cinq clôtures. Au clavier, déplace le curseur avec les flèches et appuie sur Espace pour commencer ou finir le tracé.',
     result: 'Clôtures tracées : {0}. Doubles captures : {1}.',
   },
   detour: {
