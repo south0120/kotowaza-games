@@ -4,9 +4,12 @@ const recipes = [
   {marks:12,rx:1,ry:.98,glaze:'#daad62',spice:'#936952'},
 ];
 const copy = {
-  ja:{tray:'生地',points:'点',hint:'光る印を順番になぞる',key:'次のキー',baked:'輪っかが焼けた！',open:'今度は穴なし！',label:'光る印をなぞって、生地の輪を閉じる',result:(n,p)=>'焼けた輪 '+n+'/3 個・通った印 '+p+'/30'},
-  en:{tray:'Tray',points:'pts',hint:'Trace the glowing dots in order',key:'Next key',baked:'A perfect ring!',open:'This one has no hole!',label:'Trace each glowing dot to close the dough ring',result:(n,p)=>'Closed rings: '+n+'/3 · Dots traced: '+p+'/30'},
-  zh:{tray:'面团',points:'分',hint:'依次划过发光的标记',key:'下个按键',baked:'烤成圈了！',open:'这次烤出来没有洞！',label:'依次划过发光标记，把面团接成环',result:(n,p)=>'烤成环 '+n+'/3 个 · 经过标记 '+p+'/30'},
+  ja:{unit:' 秒',tray:'生地',points:'点',hint:'光る印を順番になぞる',key:'次のキー',baked:'輪っかが焼けた！',open:'今度は穴なし！',label:'光る印をなぞって、生地の輪を閉じる',result:(n,p)=>'焼けた輪 '+n+'/3 個・通った印 '+p+'/30'},
+  en:{unit:' s',tray:'Tray',points:'pts',hint:'Trace the glowing dots in order',key:'Next key',baked:'A perfect ring!',open:'This one has no hole!',label:'Trace each glowing dot to close the dough ring',result:(n,p)=>'Closed rings: '+n+'/3 · Dots traced: '+p+'/30'},
+  zh:{unit:' 秒',tray:'面团',points:'分',hint:'依次划过发光的标记',key:'下个按键',baked:'烤成圈了！',open:'这次烤出来没有洞！',label:'依次划过发光标记，把面团接成环',result:(n,p)=>'烤成环 '+n+'/3 个 · 经过标记 '+p+'/30'},
+  hi:{unit:' से.',tray:'ट्रे',points:'अंक',hint:'चमकते निशानों पर क्रम से उँगली फेरें',key:'अगली कुंजी',baked:'छल्ला बन गया!',open:'इस बार छेद नहीं बना!',label:'आटे का छल्ला पूरा करने के लिए चमकते निशानों पर क्रम से उँगली फेरें।',result:(n,p)=>'पूरे छल्ले: '+n+'/3 · जोड़े गए निशान: '+p+'/30'},
+  es:{unit:' s',tray:'Bandeja',points:'pts',hint:'Une los puntos brillantes en orden',key:'Tecla',baked:'¡Rosca cerrada!',open:'¡Salió sin agujero!',label:'Traza los puntos brillantes en orden para cerrar el aro de masa.',result:(n,p)=>'Roscas cerradas: '+n+'/3 · Puntos unidos: '+p+'/30'},
+  ar:{unit:' ث',tray:'الصينية',points:'نقطة',hint:'تتبّع العلامات المضيئة بالترتيب',key:'المفتاح التالي',baked:'اكتملت الحلقة!',open:'خرجت من الفرن بلا ثقب!',label:'تتبّع العلامات المضيئة بالترتيب حتى تغلق حلقة العجين.',result:(n,p)=>'عدد الحلقات المكتملة: '+n+'/3 · عدد العلامات الموصولة: '+p+'/30'}
 };
 const arrows={ArrowRight:'→',ArrowDown:'↓',ArrowLeft:'←',ArrowUp:'↑'};
 function el(tag,css,text=''){
@@ -15,6 +18,7 @@ function el(tag,css,text=''){
 export function mount(stage,api){
   const lang=Object.hasOwn(copy,api.lang)?api.lang:'ja',l=copy[lang];
   const root=el('div','width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;color:#fff0d1;background:#5f4448;touch-action:none;user-select:none;font:700 14px system-ui');
+  root.lang=lang; root.dir='ltr';
   const head=el('div','display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:34px;box-sizing:border-box;padding:5px 10px;border-bottom:2px solid #a77965;background:#63484d');
   const tray=el('b',''),seconds=el('span','color:#ffd8a2'),points=el('b','');head.append(tray,seconds,points);
   const field=el('div','position:relative;flex:1;min-height:0;');
@@ -22,6 +26,8 @@ export function mount(stage,api){
   canvas.setAttribute('aria-label',l.label);canvas.tabIndex=0;field.append(canvas);
   const foot=el('div','min-height:36px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-around;gap:5px;padding:5px;color:#ffe9bd;font-size:clamp(11px,3.1vw,14px);line-height:1.2');
   const note=el('output','text-align:center',l.hint),shortcut=el('span','color:#f6cea4;white-space:nowrap');note.setAttribute('aria-live','polite');foot.append(note,shortcut);
+  if(lang==='ar') [tray,seconds,points,note,shortcut].forEach(item=>{item.dir='rtl';});
+  const physicalArrow=document.createElement('bdi'); physicalArrow.dir='ltr';
   root.append(head,field,foot);stage.replaceChildren(root);
   const ctx=canvas.getContext('2d'),controller=new AbortController();
   let level=0,current=0,traced=0,rings=0,score=0,countdown=10,rest=0,clock=0,last=0,lastMark=-1,active=true,raf,pointer=null,previous=null;
@@ -40,8 +46,11 @@ export function mount(stage,api){
     return Math.abs(dx)>=Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp');
   }
   function status(){
-    tray.textContent=l.tray+' '+(level+1)+'/3';seconds.textContent=Math.ceil(Math.max(0,countdown))+(lang==='en'?' s':' 秒');
-    points.textContent=score+' '+l.points;shortcut.textContent=rest?'':l.key+' '+arrows[arrow()];
+    tray.textContent=l.tray+' '+(level+1)+'/3';seconds.textContent=Math.ceil(Math.max(0,countdown))+l.unit;
+    points.textContent=score+' '+l.points;
+    if(rest){shortcut.replaceChildren();return;}
+    physicalArrow.textContent=arrows[arrow()];
+    shortcut.replaceChildren(document.createTextNode(l.key+' '),physicalArrow);
   }
   function bake(closed) {
     if(rest)return;if(closed){rings++;score+=60;api.tone?.(742,.13);}else api.tone?.(200,.08);
@@ -141,7 +150,7 @@ export function mount(stage,api){
     if(rest){rest-=dt;if(rest<=0){rest=0;if(level===2){
       active=false;const details=Object.fromEntries(Object.entries(copy).map(([k,v])=>[k,v.result(rings,traced)]));api.end({score,detail:details[lang],details});return;
     }level++;current=0;countdown=10;lastMark=-10;previous=null;pointer=null;note.textContent=l.hint;status();}}
-    else {countdown-=dt;seconds.textContent=Math.ceil(Math.max(0,countdown))+(lang==='en'?' s':' 秒');if(countdown<=0)bake(false);}
+    else {countdown-=dt;seconds.textContent=Math.ceil(Math.max(0,countdown))+l.unit;if(countdown<=0)bake(false);}
     draw();raf=requestAnimationFrame(frame);
   }
   status();draw();raf=requestAnimationFrame(frame);

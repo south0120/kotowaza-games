@@ -1,7 +1,10 @@
 const copy = {
   ja:{score:'得点',stitch:'針',tip:'針先が金の輪に重なったらタップ',perfect:'ぴったり！',good:'縫えた！',miss:'輪から外れた',late:'時間切れ',label:'金色の輪を狙い、タップかスペースで一針縫う。',detail:(p,g)=>'9か所のうち'+(p+g)+'か所を繕った。中心に通した針は'+p+'本！'},
   en:{score:'Score',stitch:'Stitch',tip:'Tap when the tip meets the ring',perfect:'Right in the center!',good:'Mended!',miss:'Missed the ring',late:'Time’s up',label:'Tap or press Space to sew when the needle tip meets the gold ring.',detail:(p,g)=>'Tears mended: '+(p+g)+' of 9. Center hits: '+p+'.'},
-  zh:{score:'得分',stitch:'针',tip:'针尖对准金环时轻点屏幕',perfect:'正中圆心！',good:'缝好了！',miss:'偏离了金环',late:'时间到了',label:'针尖对准金环时，点击或按空格键落针。',detail:(p,g)=>'补好了9处裂口中的'+(p+g)+'处，其中'+p+'针命中圆心！'}
+  zh:{score:'得分',stitch:'针',tip:'针尖对准金环时轻点屏幕',perfect:'正中圆心！',good:'缝好了！',miss:'偏离了金环',late:'时间到了',label:'针尖对准金环时，点击或按空格键落针。',detail:(p,g)=>'补好了9处裂口中的'+(p+g)+'处，其中'+p+'针命中圆心！'},
+  hi:{score:'अंक',stitch:'टाँका',tip:'सुई की नोक सुनहरे घेरे में आए तो छुएँ',perfect:'ठीक बीच में!',good:'टाँका लग गया!',miss:'घेरे से बाहर',late:'समय पूरा',label:'सुई की नोक सुनहरे घेरे में आए तो स्क्रीन छुएँ या स्पेस दबाकर टाँका लगाएँ।',detail:(p,g)=>'सिले गए चीरे: '+(p+g)+'/9 · बीच में लगे टाँके: '+p},
+  es:{score:'Puntos',stitch:'Puntada',tip:'Toca cuando la punta entre en el aro',perfect:'¡Justo en el centro!',good:'¡Remendado!',miss:'Fuera del aro',late:'Se acabó el tiempo',label:'Cuando la punta de la aguja llegue al aro dorado, toca la pantalla o pulsa la barra espaciadora para coser.',detail:(p,g)=>'Desgarros reparados: '+(p+g)+'/9 · Aciertos en el centro: '+p},
+  ar:{score:'النقاط',stitch:'الغرزة',tip:'المس الشاشة حين يبلغ سنّ الإبرة الحلقة',perfect:'في المركز تمامًا!',good:'تمّ الرتق!',miss:'خارج الحلقة',late:'انتهى الوقت',label:'عندما يصل سنّ الإبرة إلى الحلقة الذهبية، المس الشاشة أو اضغط مفتاح المسافة لتخيط غرزة.',detail:(p,g)=>'عدد الشقوق التي رتقتها: '+(p+g)+'/9 · عدد الغرز في المركز: '+p}
 };
 const colors=[['#90b5ae','#83aaa5','#476f72'],['#e5a3a5','#d69397','#995e70'],['#a7afc8','#99a1bc','#636c8b']];
 
@@ -9,6 +12,7 @@ export function mount(stage,api){
   const lang=copy[api.lang]?api.lang:'ja', words=copy[lang];
   const canvas=document.createElement('canvas');
   canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated';
+  canvas.lang=lang; canvas.dir='ltr';
   canvas.tabIndex=0;canvas.setAttribute('aria-label',words.label);stage.append(canvas);
   const g=canvas.getContext('2d'), events=new AbortController(), options={signal:events.signal};
   let h=400,t=0,start=0,round=0,target,phase,direction,speed,lock=null,score=0,needle;
@@ -50,7 +54,7 @@ export function mount(stage,api){
     if(stroke){g.strokeStyle=c;g.lineWidth=stroke;g.stroke();}else{g.fillStyle=c;g.fill();}
   }
   function label(s,x,y,size,c,align='center'){
-    g.textAlign=align;g.textBaseline='middle';g.fillStyle=c;g.font='bold '+size+'px system-ui,sans-serif';g.fillText(s,x,y);
+    g.textAlign=align;g.textBaseline='middle';g.fillStyle=c;g.font='bold '+size+'px system-ui,sans-serif';g.direction=lang==='ar'?'rtl':'ltr';g.fillText(s,x,y,298);
   }
   function draw(){
     const [cloth,shadow,seam]=colors[round%3],cy=Math.round(h*.51),r=radius();

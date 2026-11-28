@@ -1,3 +1,7 @@
+import {hi} from './play-b-hi.js';
+import {es} from './play-b-es.js';
+import {ar} from './play-b-ar.js';
+
 // Each row is Japanese, English, then Simplified Chinese. Numeric slots are supplied by the game.
 const copy = {
   brush: {
@@ -82,14 +86,23 @@ const copy = {
   }
 };
 
+const columns = {ja: 0, en: 1, zh: 2};
+const dictionaries = {hi, es, ar};
+const locales = ['ja', 'en', 'zh', 'hi', 'es', 'ar'];
+
 export function playText(game, lang = 'ja') {
-  const rows = copy[game];
-  const index = lang === 'en' ? 1 : lang === 'zh' ? 2 : 0;
-  const format = (key, column, values) => rows[key][column].replace(/\{(\d+)\}/g, (_, i) => String(values[i]));
-  const t = (key, ...values) => format(key, index, values);
-  t.result = (key, ...values) => ({
-    detail: format(key, index, values),
-    details: {ja: format(key, 0, values), en: format(key, 1, values), zh: format(key, 2, values)}
-  });
+  const active = locales.includes(lang) ? lang : 'ja';
+  function format(locale, key, values) {
+    const pattern = Object.hasOwn(columns, locale)
+      ? copy[game][key][columns[locale]]
+      : dictionaries[locale][game][key];
+    return pattern.replace(/\{(\d+)\}/g, (_, i) => String(values[i]));
+  }
+  const t = (key, ...values) => format(active, key, values);
+  t.direction = active === 'ar' ? 'rtl' : 'ltr';
+  t.result = (key, ...values) => {
+    const details = Object.fromEntries(locales.map(locale => [locale, format(locale, key, values)]));
+    return {detail: details[active], details};
+  };
   return t;
 }

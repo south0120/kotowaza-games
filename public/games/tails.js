@@ -7,6 +7,7 @@ export function mount(stage, api) {
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
   canvas.tabIndex = 0;
+  canvas.dir = t.direction;
   stage.append(canvas);
   const g = canvas.getContext('2d');
   const events = new AbortController();
@@ -36,8 +37,8 @@ export function mount(stage, api) {
   function shape(points,color) {
     g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=color;g.fill();
   }
-  function text(str,x,y,px,color,align='center') {
-    g.fillStyle=color;g.font='bold '+px+'px system-ui, sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y);
+  function text(str,x,y,px,color,align='center',maxWidth=320) {
+    g.fillStyle=color;g.font='bold '+px+'px system-ui, sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y,maxWidth);
   }
   function finish(score,...values) {
     if(!alive)return;alive=false;api.end({score:Math.max(0,Math.round(score)),...t.result('result',...values)});
@@ -143,7 +144,7 @@ export function mount(stage, api) {
     choices().forEach((a,i)=>{
       const x=8+i*103,ok=chosen!==null&&a===rounds[n][0];
       box(x,271,97,38,'#6d715d');box(x,267,97,38,ok?'#83ad80':'#fff2ce');
-      text(t(animals[a]),x+48,286,14,'#374a47');text(String(i+1),x+7,274,8,'#8c9074');
+      text(t(animals[a]),x+48,286,14,'#374a47','center',89);text(String(i+1),x+7,274,8,'#8c9074');
     });
   }
   on(canvas,'pointerdown',e=>{

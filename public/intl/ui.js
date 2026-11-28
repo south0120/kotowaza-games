@@ -1,4 +1,8 @@
-export const languageTags = { ja: 'ja', en: 'en', zh: 'zh-Hans' };
+import { ui as hi } from './hi.js';
+import { ui as es } from './es.js';
+import { ui as ar } from './ar.js';
+
+export const languageTags = { ja: 'ja', en: 'en', zh: 'zh-Hans', hi: 'hi', es: 'es', ar: 'ar' };
 
 export function initialLanguage(requested, saved, preferred) {
   for (const language of [requested, saved, ...preferred]) {
@@ -75,4 +79,5 @@ export const ui = {
     points: n => n+' 分', error: n => '相差 '+n+' 秒', place: n => '第'+n+'名',
     restart: '切换语言将重新开始当前游戏。要继续吗？',
   },
+  hi, es, ar,
 };

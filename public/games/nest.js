@@ -10,6 +10,7 @@ export function mount(stage, api) {
     ctx = canvas.getContext('2d'),
     scene = canvas.parentElement;
   const [lead, clock] = root.querySelectorAll('span'), [undo, test] = root.querySelectorAll('button');
+  for (const item of [canvas, lead, clock, undo, test]) item.dir = t.direction;
   for (const item of [lead, clock]) item.style.cssText = 'background:#284f50;border:2px solid #53796b;padding:4px 7px;white-space:nowrap';
   for (const item of [undo, test]) item.style.cssText = 'font:800 14px system-ui;min-width:0;min-height:40px;flex:1;border:2px solid #1a4042;border-bottom-width:4px;border-radius:5px;cursor:pointer;touch-action:manipulation;color:#244346;background:' + (item === undo ? '#b8ddbc' : '#f8cd82');
   const width = 240,

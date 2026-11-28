@@ -40,6 +40,24 @@ const words = {
     gate: '水道',
     side: ['左', '右'],
     details: n => '流入指定水罐的水滴：' + n + ' / 9'
+  },
+  hi: {
+    drop: 'बूँद', points: 'अंक', goal: 'लक्ष्य', pot: ['बायाँ', 'बीच वाला', 'दायाँ'],
+    ready: 'नालियाँ घुमाएँ, फिर एक बूँद छोड़ें', pour: 'बूँद छोड़ें',
+    flow: 'बूँद बह रही है', hit: 'सही घड़े में गिरी! +100', miss: 'बूँद दूसरे घड़े में गिरी',
+    gate: 'नाली', side: ['बाएँ', 'दाएँ'], details: n => 'सही घड़े तक पहुँची बूँदें: ' + n + '/9'
+  },
+  es: {
+    drop: 'Gota', points: 'pts', goal: 'Destino', pot: ['izquierda', 'centro', 'derecha'],
+    ready: 'Gira los canales y suelta una gota', pour: 'Soltar gota',
+    flow: 'La gota está en camino', hit: '¡En la vasija indicada! +100', miss: 'Cayó en otra vasija',
+    gate: 'Canal', side: ['izquierda', 'derecha'], details: n => 'Gotas que llegaron a la vasija indicada: ' + n + '/9'
+  },
+  ar: {
+    drop: 'القطرة', points: 'نقطة', goal: 'الجرّة', pot: ['اليسرى', 'الوسطى', 'اليمنى'],
+    ready: 'وجّه القنوات ثم أطلِق قطرة', pour: 'أطلِق قطرة',
+    flow: 'القطرة في الطريق', hit: 'وصلت إلى الجرّة المطلوبة! +100', miss: 'سقطت في جرّة أخرى',
+    gate: 'القناة', side: ['يسارًا', 'يمينًا'], details: n => 'عدد القطرات التي وصلت إلى الجرّة المطلوبة: ' + n + '/9'
   }
 };
 const targets = [0, 2, 1, 0, 1, 2, 1, 2, 0];
@@ -174,6 +192,8 @@ export function mount(stage, api) {
   const lang = words[api.lang] ? api.lang : 'ja',
     text = words[lang];
   const root = document.createElement('div');
+  root.lang = lang;
+  root.dir = 'ltr';
   root.style.cssText = 'width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#b8846a;color:#fff1cc;font:700 clamp(12px,3.2vw,16px)/1.4 system-ui,sans-serif;touch-action:manipulation;user-select:none';
   const hud = document.createElement('div');
   hud.style.cssText = 'background:#544541;display:flex;justify-content:space-between;align-items:center;gap:4px;padding:7px 9px;font-variant-numeric:tabular-nums';
@@ -201,6 +221,7 @@ export function mount(stage, api) {
   send.type = 'button';
   send.textContent = text.pour;
   send.style.cssText = 'min-height:44px;padding:5px 12px;border:1px solid #654c39;border-bottom:3px solid #92724c;border-radius:6px;background:#ffdf99;color:#45382f;font:inherit;cursor:pointer;touch-action:manipulation';
+  if (lang === 'ar') [count, goal, points, note, send].forEach(el => { el.dir = 'rtl'; });
   footer.append(note, send);
   root.append(hud, area, footer);
   stage.append(root);

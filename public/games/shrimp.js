@@ -22,6 +22,7 @@ export function mount(stage,api) {
   area.append(canvas,notice);
   const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',t('holdHelp'));
   button.style.cssText='margin:6px 8px 8px;min-height:43px;flex:0 0 auto;background:#ffd58d;border:2px solid #293b45;border-bottom:4px solid #ac775e;color:#34434a;border-radius:5px;font:bold 16px system-ui;touch-action:none;';
+  for(const item of [left,meter,points,notice,button]) item.dir=t.direction;
   shell.append(hud,area,button);stage.replaceChildren(shell);
   const ctx=canvas.getContext('2d'), listeners=new AbortController(), signal=listeners.signal;
   let active=true, elapsed=0, last=0, next=0, x=.47, score=0, streak=0, pearls=0, safe=0, raf, pointerId=null, keyboard=false;

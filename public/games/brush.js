@@ -24,6 +24,7 @@ export function mount(stage, api) {
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
   canvas.tabIndex = 0;
+  canvas.dir = t.direction;
   stage.append(canvas);
   const g = canvas.getContext('2d');
   const events = new AbortController();

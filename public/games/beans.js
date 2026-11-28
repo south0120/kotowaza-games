@@ -1,4 +1,4 @@
-import { gameText, gameResult } from '../intl/play-a.js';
+import { gameNumbers, gameText, gameResult } from '../intl/play-a.js';
 
 // The beans in the air keep falling after the player closes the dispenser.
 const cups = [
@@ -26,7 +26,7 @@ export function mount(stage, api) {
   }
   function txt(text,x,y,size,color = ink, align = 'center') {
     ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
-    ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.fillText(text,x,y);
+    ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.direction = api.lang === 'ar' ? 'rtl' : 'ltr'; ctx.fillText(gameNumbers(api.lang,text),x,y);
   }
   function plate(x,y,width,height,fill) {
     r(x,y+2,width,height,ink); r(x+2,y,width-4,height,ink); r(x+2,y+2,width-4,height-3,fill);
@@ -71,8 +71,14 @@ export function mount(stage, api) {
   function draw() {
     const g = geom(), { top,bottom,spout,jarTop,spacing,jarHeight } = g, model = cups[cup];
     r(0,0,w,h,'#f6d9a1'); r(0,0,w,top-3,'#ffecc2');
-    txt(tr(`${cup+1}/3 杯`, `Cup ${cup+1}/3`, `第${cup+1}/3杯`),14,top/2,15,ink,'left');
-    txt(tr(`目標 ${model.target} 粒`, `Target: ${model.target}`, `目标 ${model.target} 粒`),w/2,top/2,17);
+    txt(tr(`${cup+1}/3 杯`, `Cup ${cup+1}/3`, `第${cup+1}/3杯`,
+      `प्याला ${cup+1}/3`,
+      `Vaso ${cup+1}/3`,
+      `الكوب ${cup+1}/3`),14,top/2,15,ink,'left');
+    txt(tr(`目標 ${model.target} 粒`, `Target: ${model.target}`, `目标 ${model.target} 粒`,
+      `लक्ष्य ${model.target}`,
+      `Meta: ${model.target}`,
+      `الهدف: ${model.target}`),w/2,top/2,17);
     txt(score+tr(" 点", " pts", "分"),w-12,top/2,14,ink,'right');
     r(0,top-3,w,3,'#b17b69');
     // Printed sunbursts and woven shelf give each measure a market-stall backdrop.
@@ -128,7 +134,13 @@ export function mount(stage, api) {
     const y = bottom+15;
     if(state==='judged') {
       const result=results[cup];
-      const line=result.diff===0?tr("ぴったり！", "Exactly right!", "刚刚好！"):result.diff>0?tr(`${result.diff} 粒 多かった`, `${result.diff} too many`, `多了${result.diff}粒`):tr(`${-result.diff} 粒 足りない`, `${-result.diff} short`, `少了${-result.diff}粒`);
+      const line=result.diff===0?tr("ぴったり！", "Exactly right!", "刚刚好！"):result.diff>0?tr(`${result.diff} 粒 多かった`, `${result.diff} too many`, `多了${result.diff}粒`,
+      `${result.diff} ज़्यादा`,
+      `${result.diff === 1 ? "Sobra" : "Sobran"} ${result.diff}`,
+      `زيادة: ${result.diff}`):tr(`${-result.diff} 粒 足りない`, `${-result.diff} short`, `少了${-result.diff}粒`,
+      `${-result.diff} कम`,
+      `${result.diff === -1 ? "Falta" : "Faltan"} ${-result.diff}`,
+      `النقص: ${-result.diff}`);
       plate(41,y,278,36,model.wrap);txt(line+'  +'+result.earned,w/2,y+18,17);
     } else {
       const msg={ready:tr("長押しで豆を注ぐ", "Hold to pour", "按住倒豆子"),pouring:tr("指を離して止める", "Release to stop", "松开停止"),settling:tr("落ちる豆を数え中…", "Counting beans…", "正在数豆子…")}[state];
@@ -153,7 +165,10 @@ export function mount(stage, api) {
       if(cup===cups.length-1) {
         active=false;
         const diffs = results.map(x => x.diff > 0 ? '+' + x.diff : String(x.diff)).join(' / ');
-        api.end(gameResult(api.lang, score, `ぴったり ${exact}/3 杯 ・ 目標との差 ${diffs} 粒`, `You filled ${exact} of 3 cups exactly. Your counts differed from the targets by ${diffs} beans.`, `3杯中有${exact}杯刚刚好。各杯与目标相差 ${diffs} 粒。`));
+        api.end(gameResult(api.lang, score, `ぴったり ${exact}/3 杯 ・ 目標との差 ${diffs} 粒`, `You filled ${exact} of 3 cups exactly. Your counts differed from the targets by ${diffs} beans.`, `3杯中有${exact}杯刚刚好。各杯与目标相差 ${diffs} 粒。`,
+      `3 में से ${exact} प्यालों में ठीक उतने ही दाने पड़े जितने चाहिए थे। हर प्याले में लक्ष्य से अंतर: ${diffs} दाने।`,
+      `Llenaste con precisión ${exact} de 3 vasos. La diferencia en cada uno fue de ${diffs} judías.`,
+      `أصبت العدد المطلوب في ${exact} من أصل 3 أكواب. الفارق عن الهدف في الأكواب بالترتيب: ${diffs}.`));
         return;
       }
       cup++; landed=0; emitted=0; airborne=[]; state='ready';

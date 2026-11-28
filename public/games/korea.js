@@ -31,6 +31,24 @@ const language = {
     clock: '秒',
     access: '按编号穿珠，方向键选择，空格穿线。',
     result: (b, s) => '穿入' + b + '颗珠子，完成' + s + '串项链'
+  },
+  hi: {
+    strand: 'हार', points: 'अंक', start: 'मनका 1 चुनें और क्रम से धागा पिरोएँ',
+    next: 'अगला मनका', miss: 'इसकी बारी अभी नहीं है', done: 'हार तैयार!', clock: ' से.',
+    access: 'क्रम से मनके पिरोएँ। तीर कुंजियों से मनका चुनें और स्पेस दबाकर पिरोएँ।',
+    result: (b, s) => 'पिरोए गए मनके: ' + b + ' · तैयार हार: ' + s
+  },
+  es: {
+    strand: 'Collar', points: 'pts', start: 'Empieza en la cuenta 1 y sigue los números',
+    next: 'Próxima cuenta', miss: 'Esa aún no toca', done: '¡Collar terminado!', clock: ' s',
+    access: 'Ensarta las cuentas en orden. Usa las flechas para elegir una y la barra espaciadora para ensartarla.',
+    result: (b, s) => 'Cuentas ensartadas: ' + b + ' · Collares terminados: ' + s
+  },
+  ar: {
+    strand: 'العقد', points: 'نقطة', start: 'ابدأ بالخرزة 1 ومرّر الخيط بالترتيب',
+    next: 'الخرزة التالية', miss: 'لم يحن دور هذه الخرزة', done: 'اكتمل العقد!', clock: ' ث',
+    access: 'انظم الخرز بالترتيب. اختر خرزة بمفاتيح الأسهم واضغط مفتاح المسافة لإدخال الخيط.',
+    result: (b, s) => 'عدد الخرزات المنظومة: ' + b + ' · عدد العقود المكتملة: ' + s
   }
 };
 const paths = [[0, 1, 4, 3, 6], [8, 5, 2, 1, 0], [2, 1, 4, 7, 8], [6, 3, 4, 5, 2]];
@@ -131,6 +149,8 @@ export function mount(stage, api) {
   const lang = language[api.lang] ? api.lang : 'ja';
   const text = language[lang];
   const root = document.createElement('div');
+  root.lang = lang;
+  root.dir = 'ltr';
   root.style.cssText = 'height:100%;width:100%;display:flex;flex-direction:column;overflow:hidden;background:#392e39;color:#fff2d6;font:700 clamp(13px,3.6vw,17px)/1.4 system-ui,sans-serif;touch-action:none;user-select:none';
   const hud = document.createElement('div');
   hud.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 10px;background:#304946;font-variant-numeric:tabular-nums';
@@ -147,6 +167,7 @@ export function mount(stage, api) {
   const message = document.createElement('div');
   message.style.cssText = 'padding:7px 8px;text-align:center;background:#304946;color:#ffde9e;min-height:1.4em';
   message.setAttribute('aria-live', 'polite');
+  if (lang === 'ar') [roundText, timer, points, message].forEach(el => { el.dir = 'rtl'; });
   root.append(hud, canvas, message);
   stage.append(root);
   const c = canvas.getContext('2d'),

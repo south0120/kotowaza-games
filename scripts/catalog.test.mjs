@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import test from 'node:test';
 import { gamesFor } from '../public/intl/index.js';
-import { initialLanguage, ui } from '../public/intl/ui.js';
+import { initialLanguage, languageTags, ui } from '../public/intl/ui.js';
 import { entries as asia } from '../public/intl/games-asia.js';
 import { entries as europe } from '../public/intl/games-europe.js';
 import { entries as americas } from '../public/intl/games-americas.js';
@@ -33,6 +33,24 @@ test('a valid link language takes priority, then a saved language, then browser 
   assert.equal(initialLanguage(null, 'ja', ['en']), 'ja');
   assert.equal(initialLanguage('unsupported', null, ['it','en-GB']), 'en');
   assert.equal(initialLanguage(null, null, []), 'ja');
+});
+
+test('language choices resolve regional tags and expose all interface strings', () => {
+  const baseKeys = Object.keys(ui.en).sort();
+  assert.deepEqual(Object.keys(languageTags).sort(), Object.keys(ui).sort());
+  for (const [tag, expected] of [['hi-IN','hi'], ['es-MX','es'], ['ar-EG','ar']]) {
+    assert.equal(initialLanguage(null, null, [tag]), expected);
+    assert.equal(initialLanguage(tag, 'ja', ['en']), expected);
+    assert.deepEqual(Object.keys(ui[expected]).sort(), baseKeys);
+    for (const key of baseKeys) {
+      assert.equal(typeof ui[expected][key], typeof ui.en[key], expected + ' / ' + key);
+    }
+    for (const game of gamesFor(expected)) {
+      const english = gamesFor('en').find(item => item.id === game.id);
+      assert.notEqual(game.how, english.how, expected + ' / ' + game.id + ' instructions');
+      assert.notEqual(game.meaning, english.meaning, expected + ' / ' + game.id + ' proverb');
+    }
+  }
 });
 
 test('the leaderboard accepts the maximum attainable score of each new game', async () => {

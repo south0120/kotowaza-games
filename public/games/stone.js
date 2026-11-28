@@ -8,7 +8,8 @@ const fadeEndMs = 2 * daysPerYear * dayMs;
 
 function formatDays(days, language) {
   const years = Math.floor(days / daysPerYear), remainder = days % daysPerYear;
-  return gameText(language)(`${years}年 ${remainder}日`, `${years}y ${remainder}d`, `${years}年${remainder}天`);
+  return gameText(language)(`${years}年 ${remainder}日`, `${years}y ${remainder}d`, `${years}年${remainder}天`,
+    `${years} साल ${remainder} दिन`, `${years} ${years === 1 ? "año" : "años"} ${remainder} ${remainder === 1 ? "día" : "días"}`, `سنوات: ${years} · أيام: ${remainder}`);
 }
 
 const seasons = [
@@ -259,6 +260,7 @@ export function mount(stage, api) {
   const caption = el('div', 'color:#fff3d2;font:bold 12px/1.55 system-ui,sans-serif', panel);
   caption.innerHTML = tr("目標　3年0日<br>1日 ＝ 0.1秒", "Goal: 3y 0d<br>1 day = 0.1 s", "目标　3年0天<br>1天 = 0.1秒");
   const button = el('button', 'background:#f5d9a8;border:1px solid #f8e9c6;border-bottom:3px solid #be9b71;border-radius:6px;min-height:44px;min-width:110px;padding:5px 16px;color:#384645;font:bold 15px/1.3 system-ui,sans-serif;cursor:pointer', panel);
+  readout.dir = caption.dir = button.dir = 'auto';
   button.type = 'button';
   button.textContent = tr("スタート", "Start", "开始");
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -300,10 +302,16 @@ export function mount(stage, api) {
     const elapsedSeconds = (actual / 100).toFixed(2);
     const timing = diff === 0 ? 'Exactly on time!' : `${seconds}s (${days} ${Number(days) === 1 ? 'day' : 'days'}) ${diff < 0 ? 'early' : 'late'}.`;
     const timingZh = diff === 0 ? '分毫不差！' : `${diff < 0 ? '提前' : '超出'}${seconds}秒（${days}天）。`;
+    const timingHi = diff === 0 ? 'बिलकुल समय पर!' : `लक्ष्य से ${seconds} सेकंड (${days} दिन) ${diff < 0 ? 'पहले' : 'बाद'}।`;
+    const timingEs = diff === 0 ? '¡Justo a tiempo!' : `Te levantaste ${seconds} s (${days} ${Number(days) === 1 ? 'día' : 'días'}) ${diff < 0 ? 'antes' : 'después'} del objetivo.`;
+    const timingAr = diff === 0 ? 'في الموعد بالضبط!' : `قمت ${diff < 0 ? 'قبل الموعد' : 'بعد الموعد'} بمقدار ${seconds} ث (ما يعادل ${days} يوم).`;
     api.end(gameResult(api.lang, Math.abs(diff),
       `記録 ${formatDays(wholeDays, 'ja')}（${wholeDays}日・${elapsedSeconds}秒）　目標との差 ${sign}${seconds}秒（${sign}${days}日）`,
       `You sat for ${formatDays(wholeDays, 'en')} (${counted(wholeDays, 'day')}, ${elapsedSeconds}s). ${timing}`,
-      `坐了${formatDays(wholeDays, 'zh')}（共${wholeDays}天，用时${elapsedSeconds}秒）。${timingZh}`));
+      `坐了${formatDays(wholeDays, 'zh')}（共${wholeDays}天，用时${elapsedSeconds}秒）。${timingZh}`,
+      `आप ${wholeDays} दिन बैठे रहे (${elapsedSeconds} सेकंड)। ${timingHi}`,
+      `Pasaste ${counted(wholeDays, "día")} en la piedra (${elapsedSeconds} s). ${timingEs}`,
+      `عدد الأيام على الصخرة: ${wholeDays}، أي ${elapsedSeconds} ثانية. ${timingAr}`));
   }
 
   function key(e) {

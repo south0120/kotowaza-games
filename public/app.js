@@ -53,6 +53,7 @@ function localizeShell() {
   games = gamesFor(lang);
   byId = Object.fromEntries(games.map(g => [g.id, g]));
   document.documentElement.lang = languageTags[lang];
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   number = new Intl.NumberFormat(languageTags[lang]);
   decimal = new Intl.NumberFormat(languageTags[lang], {minimumFractionDigits:2, maximumFractionDigits:2});
   languageSelect.value = lang;
@@ -131,10 +132,10 @@ function entry(g) {
   main.innerHTML = `<article class="info-card panel">${link('book',words.backToBook,'back','backbtn')}<h1>${esc(g.title)}</h1>
     <div class="statline">${flag(g)}${esc(g.country)}<span class="book-state">${records[g.id]?words.collected:words.unplayed}</span></div>
     <img class="book-cover" src="art/${g.id}.png" alt=""><h2 class="subheading">${words.original}</h2>
-    <p class="entry-origin" lang="${g.originalLang}">${esc(g.orig)}</p><p>${esc(g.reading)}</p>
+    <p class="entry-origin" dir="auto" lang="${g.originalLang}">${esc(g.orig)}</p><p dir="auto">${esc(g.reading)}</p>
     <h2 class="subheading">${words.meaning}</h2><p>${esc(g.meaning)}</p><h2 class="subheading">${words.example}</h2><p>${esc(g.example)}</p>
     <a class="minor-link" href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">${words.source}</a>
-    ${other?`<h2 class="subheading">${words.related}</h2><p lang="${other.originalLang}">${esc(other.orig)}</p><div class="actions">${link('info/'+other.id,words.playNamed(other.title),'pad','btn minty')}</div>`:''}
+    ${other?`<h2 class="subheading">${words.related}</h2><p dir="auto" lang="${other.originalLang}">${esc(other.orig)}</p><div class="actions">${link('info/'+other.id,words.playNamed(other.title),'pad','btn minty')}</div>`:''}
     <div class="actions">${link('play/'+g.id,words.playThis,'play','btn primary')}</div></article>`;
 }
 function instructions(g) {
@@ -156,7 +157,7 @@ function finish(g, {score, detail, details}) {
 }
 async function play(g,version) {
   main.innerHTML = `<section class="game-view"><div class="game-bar"><h1>${esc(g.title)}</h1>${link('home',words.home,'back','backbtn')}</div>
-    <div class="game-stage" id="stage" aria-label="${esc(words.stage(g.title))}"><p class="notice">${words.loading}</p></div>
+    <div class="game-stage" id="stage" dir="ltr" aria-label="${esc(words.stage(g.title))}"><p class="notice">${words.loading}</p></div>
     <div class="controls-note"><b>${words.controls}</b>　${esc(g.how)}</div></section>`;
   const stage = document.querySelector('#stage');
   try {
@@ -180,7 +181,7 @@ function result(g) {
     <strong class="score-big">${esc(bestText(g,r.score))}</strong><p>${esc(r.details[lang])}</p>
     <p class="statline">${words.best}　${esc(bestText(g,records[g.id].best))}</p><div class="actions">
     ${link('play/'+g.id,words.again,'play','btn primary')}${link('entry/'+g.id,words.flip,'book')}</div>
-    <form id="submit-score"><label for="nick">${words.nicknameLabel}</label><input id="nick" autocomplete="off" placeholder="${words.nickname}" required value="${esc(r.draft)}">
+    <form id="submit-score"><label for="nick">${words.nicknameLabel}</label><input id="nick" dir="auto" autocomplete="off" placeholder="${words.nickname}" required value="${esc(r.draft)}">
     <button class="btn minty" type="submit" ${r.sent||r.sending?'disabled':''}>${icon('trophy')}${r.sent?words.submitted:words.submit}</button></form>
     <p class="score-status" role="status">${r.message?words[r.message]:''}</p>${link('rank/'+g.id,words.rankOfGame,'trophy','plain-link below')}</article>`;
 }
@@ -220,7 +221,7 @@ async function rankings(version) {
     const {scores} = await res.json();
     if (version !== routeVersion) return;
     target.innerHTML = scores.length ? `<ol class="rank-list">${scores.map((r,i) =>
-      `<li><b>${esc(words.place(r.rank||i+1))}</b><span>${esc(r.name)}</span><strong>${esc(bestText(g,r.score))}</strong></li>`).join('')}</ol>` :
+      `<li><b>${esc(words.place(r.rank||i+1))}</b><bdi>${esc(r.name)}</bdi><strong>${esc(bestText(g,r.score))}</strong></li>`).join('')}</ol>` :
       `<p class="notice">${words.noScores}</p>`;
   } catch {
     if (version === routeVersion) target.innerHTML = `<p class="notice">${words.rankError}</p><button class="btn" data-reload>${words.retryLoad}</button>`;

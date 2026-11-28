@@ -4,9 +4,12 @@ const yards = [
   ['*.#*','.*.*','**H.','*#.*']
 ];
 const copy = {
-  ja:{score:'得点',yard:'庭',tip:'隣のマスへ一歩ずつ',clear:'庭の粒、ぜんぶ発見！',grain:'粒',label:'めんどりの庭。隣のマスをタップ、スワイプ、または矢印キーで移動。',detail:(n,c)=>'ついばんだ粒は'+n+'粒。'+c+'つの庭を空にした！'},
-  en:{score:'Score',yard:'Yard',tip:'Move one square at a time',clear:'Every kernel found!',grain:'kernels',label:'Hen yard. Tap an adjacent square, swipe, or use the arrow keys to move.',detail:(n,c)=>'Kernels collected: '+n+'. Yards cleared: '+c+'.'},
-  zh:{score:'得分',yard:'院子',tip:'每次向相邻格子走一步',clear:'玉米粒都找到了！',grain:'粒',label:'母鸡小院。轻点相邻格子、滑动或按方向键移动。',detail:(n,c)=>'啄到了'+n+'粒玉米，清空了'+c+'个院子！'}
+  ja:{unit:' s',score:'得点',yard:'庭',tip:'隣のマスへ一歩ずつ',clear:'庭の粒、ぜんぶ発見！',grain:'粒',label:'めんどりの庭。隣のマスをタップ、スワイプ、または矢印キーで移動。',detail:(n,c)=>'ついばんだ粒は'+n+'粒。'+c+'つの庭を空にした！'},
+  en:{unit:' s',score:'Score',yard:'Yard',tip:'Move one square at a time',clear:'Every kernel found!',grain:'kernels',label:'Hen yard. Tap an adjacent square, swipe, or use the arrow keys to move.',detail:(n,c)=>'Kernels collected: '+n+'. Yards cleared: '+c+'.'},
+  zh:{unit:' s',score:'得分',yard:'院子',tip:'每次向相邻格子走一步',clear:'玉米粒都找到了！',grain:'粒',label:'母鸡小院。轻点相邻格子、滑动或按方向键移动。',detail:(n,c)=>'啄到了'+n+'粒玉米，清空了'+c+'个院子！'},
+  hi:{unit:' से.',score:'अंक',yard:'आँगन',tip:'पास वाले खाने में एक कदम चलें',clear:'सारे दाने मिल गए!',grain:'दाने',label:'मुर्गी का आँगन। पास वाला खाना छुएँ, स्वाइप करें या तीर कुंजियों से चलें।',detail:(n,c)=>'चुगे गए दाने: '+n+' · पूरे आँगन: '+c},
+  es:{unit:' s',score:'Puntos',yard:'Patio',tip:'Avanza una casilla por vez',clear:'¡Encontraste todos los granos!',grain:'granos',label:'Patio de la gallina. Toca una casilla contigua, desliza el dedo o usa las flechas para moverte.',detail:(n,c)=>'Granos recogidos: '+n+' · Patios completados: '+c},
+  ar:{unit:' ث',score:'النقاط',yard:'الساحة',tip:'انتقل إلى مربع مجاور في كل خطوة',clear:'جمعت كل الحبوب!',grain:'حبوب',label:'ساحة الدجاجة. المس مربعًا مجاورًا أو اسحب إصبعك أو استخدم مفاتيح الأسهم للتحرّك.',detail:(n,c)=>'عدد الحبوب التي جمعتها: '+n+' · عدد الساحات المكتملة: '+c}
 };
 const hen = [
   '           rr   ','          rRrR  ','          rRrr  ','  bb     cWWcc  ',
@@ -18,6 +21,7 @@ const ink={r:'#922e34',R:'#e85b46',b:'#664339',B:'#a5694b',c:'#935f43',C:'#deb98
 export function mount(stage,api){
   const lang=copy[api.lang]?api.lang:'ja', words=copy[lang];
   const canvas=document.createElement('canvas');
+  canvas.lang=lang; canvas.dir='ltr';
   canvas.tabIndex=0;
   canvas.setAttribute('aria-label',words.label);
   canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated';
@@ -59,7 +63,7 @@ export function mount(stage,api){
   function box(a,b,w,d,color){g.fillStyle=color;g.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(d));}
   function oval(a,b,rx,ry,color){g.beginPath();g.ellipse(a,b,rx,ry,0,0,Math.PI*2);g.fillStyle=color;g.fill();}
   function label(s,a,b,size,color,align='center'){
-    g.font='bold '+size+'px system-ui,sans-serif';g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.fillText(s,a,b);
+    g.font='bold '+size+'px system-ui,sans-serif';g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.direction=lang==='ar'?'rtl':'ltr';g.fillText(s,a,b,298);
   }
   function draw(){
     box(0,0,320,h,'#a2bc6c');
@@ -104,7 +108,7 @@ export function mount(stage,api){
     box(0,0,320,25,'#35584a');
     label(words.score+' '+score,10,13,12,'#fff1cc','left');
     label(words.yard+' '+(yard+1)+'/3',160,13,12,'#fff1cc');
-    label(Math.max(0,Math.ceil(35-t))+' s',310,13,12,'#fff1cc','right');
+    label(Math.max(0,Math.ceil(35-t))+words.unit,310,13,12,'#fff1cc','right');
     const fy=top+4*cell+8;
     box(0,fy,320,h-fy,'#446650');label(clearUntil!==null?words.clear:words.tip,160,fy+11,11,'#fff0bd');
     if(h-fy>34)label(taken+' / 8 '+words.grain,160,fy+28,11,'#ffe19c');

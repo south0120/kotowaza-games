@@ -1,4 +1,4 @@
-import { gameText, gameResult } from '../intl/play-a.js';
+import { gameNumbers, gameText, gameResult } from '../intl/play-a.js';
 
 // Each reach of the river has a sheltered branch and a faster, more lucrative one.
 const LEG_TIME = 9.6;
@@ -54,6 +54,7 @@ function makeView(stage, tr) {
   progress.append(fill);
   deck.append(hint, padLine);
   root.append(hud, scene, progress, deck);
+  for (const label of [title, risk, points, hint, banner, paddle]) label.dir = 'auto';
   stage.append(root);
   return { root, title, risk, points, scene, canvas, banner, deck, hint, options, paddle, fill };
 }
@@ -74,17 +75,17 @@ export function mount(stage, api) {
   function setRisk(value) {
     state.drift = within(value, 0, 6);
     view.risk.textContent = tr("山寄り ", "Drift ", "偏航 ") + '▰'.repeat(state.drift) + '▱'.repeat(6 - state.drift);
-    view.risk.setAttribute('aria-label', tr("山へそれる危険 ", "Risk of drifting into the mountain: ", "偏向山边的风险 ") + state.drift + '/6');
+    view.risk.setAttribute('aria-label', tr("山へそれる危険 ", "Risk of drifting into the mountain: ", "偏向山边的风险 ") + gameNumbers(api.lang, state.drift + '/6'));
     view.risk.style.color = state.drift >= 4 ? '#ffb294' : '#dbc997';
   }
   function award(points) {
     state.score += points;
-    view.points.textContent = state.score + tr(" 点", " pts", "分");
+    view.points.textContent = gameNumbers(api.lang, state.score + tr(" 点", " pts", "分"));
   }
   function message(text, duration) {
     state.feedback = text;
     state.until = state.t + duration;
-    view.banner.textContent = text;
+    view.banner.textContent = gameNumbers(api.lang, text);
   }
   function forkButtons() {
     const reach = reaches[state.leg];
@@ -92,7 +93,14 @@ export function mount(stage, api) {
       const hard = i === reach.fastSide, mark = i ? '▶' : '◀';
       const text = (i ? '' : mark + ' ') + (hard ? reach.rapid : reach.calm) + (i ? ' ' + mark : '');
       const button = view.options[i];
-      button.replaceChildren(document.createTextNode(text));
+      if (api.lang === 'ar') {
+        const label = node('bdi', '', hard ? reach.rapid : reach.calm);
+        const arrow = document.createTextNode(i ? ' ' + mark : mark + ' ');
+        button.dir = 'ltr';
+        button.replaceChildren(...(i ? [label, arrow] : [arrow, label]));
+      } else {
+        button.replaceChildren(document.createTextNode(text));
+      }
       button.append(node('span', 'display:block;font-size:10px;line-height:1.2;font-weight:700', hard ? tr("急流・高得点", "Rapids · high score", "急流 · 高分") : tr("穏流・舵が安定", "Calm · safer", "缓流 · 更稳")));
       button.setAttribute('aria-pressed', String(state.side === i));
       button.style.background = state.side === i ? '#fff2bc' : hard ? '#ffc391' : '#a3dec9';
@@ -103,7 +111,7 @@ export function mount(stage, api) {
   function startLeg(index) {
     state.leg = index; state.side = null; state.locked = false; state.hard = false;
     state.next = 0; state.localHits = 0; state.duckSince = null; state.lift = false; state.feedback = ''; state.until = 0; state.flash = null;
-    view.title.textContent = (index + 1) + '/4　' + reaches[index].name;
+    view.title.textContent = gameNumbers(api.lang, (index + 1) + '/4　' + reaches[index].name);
     view.paddle.hidden = true;
     forkButtons();
     view.hint.textContent = tr("分かれ道！ 左右の行き先を選ぶ", "River fork! Choose left or right.", "岔口到了！选左边或右边。");
@@ -115,7 +123,10 @@ export function mount(stage, api) {
     forkButtons();
     const reach = reaches[state.leg];
     const route = side === reach.fastSide ? reach.rapid : reach.calm;
-    message(tr(`${route} へ舵を切る！`, `Heading for ${route}!`, `转向${route}！`), .9);
+    message(tr(`${route} へ舵を切る！`, `Heading for ${route}!`, `转向${route}！`,
+      `${route} की ओर मुड़े!`,
+      `¡Rumbo a ${route}!`,
+      `نتجه إلى ${route}!`), .9);
   }
   function lock() {
     const reach = reaches[state.leg], auto = state.side === null;
@@ -130,8 +141,17 @@ export function mount(stage, api) {
     view.paddle.hidden = false;
     const bridge = state.leg === 2;
     view.paddle.textContent = bridge ? tr("長押しで伏せる", "Hold to duck", "按住俯身") : tr("ひと漕ぎ！", "Row!", "划桨！");
-    view.hint.textContent = bridge ? tr("橋が来たら長押し。くぐったら離そう", "Hold before the bridge. Release once you’re through.", "桥快到了，按住俯身，过桥后松开。") : tr(`${reach.cue}の印が白線に重なったら漕ぐ`, `Row when the ${reach.cue} reaches the white line.`, `${reach.cue}标记与白线重合时划桨。`);
-    message(auto ? tr("船頭任せで急流へ！", "The crew chose the rapids!", "船夫把船驶进了急流！") : (state.hard ? tr(`${reach.rapid}に突入！`, `Into ${reach.rapid}!`, `冲进${reach.rapid}！`) : tr(`${reach.calm}へ進入！`, `Entering ${reach.calm}!`, `驶入${reach.calm}！`)), .85);
+    view.hint.textContent = bridge ? tr("橋が来たら長押し。くぐったら離そう", "Hold before the bridge. Release once you’re through.", "桥快到了，按住俯身，过桥后松开。") : tr(`${reach.cue}の印が白線に重なったら漕ぐ`, `Row when the ${reach.cue} reaches the white line.`, `${reach.cue}标记与白线重合时划桨。`,
+      `${reach.cue} का निशान सफ़ेद रेखा पर आए तो चप्पू चलाएँ।`,
+      `Rema cuando la señal de ${reach.cue} llegue a la línea blanca.`,
+      `جدّف عندما تلامس علامة ${reach.cue} الخط الأبيض.`);
+    message(auto ? tr("船頭任せで急流へ！", "The crew chose the rapids!", "船夫把船驶进了急流！") : (state.hard ? tr(`${reach.rapid}に突入！`, `Into ${reach.rapid}!`, `冲进${reach.rapid}！`,
+      `${reach.rapid} की ओर!`,
+      `¡Entramos en ${reach.rapid}!`,
+      `إلى ${reach.rapid}!`) : tr(`${reach.calm}へ進入！`, `Entering ${reach.calm}!`, `驶入${reach.calm}！`,
+      `${reach.calm} पर पहुँच गए!`,
+      `Entramos en ${reach.calm}.`,
+      `وصلنا إلى ${reach.calm}!`)), .85);
   }
   function judge(grade) {
     const reach = reaches[state.leg];
@@ -213,7 +233,10 @@ export function mount(stage, api) {
       api.end(gameResult(api.lang, state.score,
         `${state.mountain ? 'まさかの登頂！' : '灯籠港に到着！'}　成功 ${state.hits}/12 回・急流 ${state.bold}/4 区間`,
         `${state.mountain ? 'You reached the summit!' : 'Welcome to Lantern Port!'} You made ${state.hits} of 12 moves on time and took the rapids on ${state.bold} of 4 stretches.`,
-        `${state.mountain ? '居然到山顶了！' : '到达灯笼港！'}操作成功${state.hits}/12次，选择急流${state.bold}/4段。`));
+        `${state.mountain ? '居然到山顶了！' : '到达灯笼港！'}操作成功${state.hits}/12次，选择急流${state.bold}/4段。`,
+      `${state.mountain ? 'आप चोटी पर पहुँच गए!' : 'आप लालटेन बंदरगाह पहुँच गए!'} 12 में से ${state.hits} चालें सही समय पर चलीं। 4 में से ${state.bold} हिस्सों में आपने तेज़ धार ली।`,
+      `${state.mountain ? '¡Llegaste a la cima!' : '¡Llegaste a Puerto Farol!'} Acertaste ${state.hits} de 12 maniobras y tomaste los rápidos en ${state.bold} de 4 tramos.`,
+      `${state.mountain ? 'وصلت إلى القمة!' : 'وصلت إلى ميناء الفوانيس!'} نفّذت ${state.hits} من أصل 12 حركة في وقتها، وسلكت التيار السريع في ${state.bold} من أصل 4 مقاطع.`));
     }
   }
   function now() {
@@ -285,7 +308,7 @@ export function mount(stage, api) {
     if (!state.ending && state.until <= t) {
       const reach = reaches[state.leg];
       if (!state.locked) view.banner.textContent = state.side === null ? tr("「左だ！」「いや、右だ！」", "“Left!” “No, right!”", "“往左！”“不，往右！”") : tr("行き先はまだ変えられる", "You can still change course.", "还可以换航线");
-      else if (state.next < 3) view.banner.textContent = (state.hard ? tr("急流", "Rapids", "急流") : tr("穏流", "Calm", "缓流")) + ' ・ ' + reach.cue + ' ' + (state.next + 1) + '/3';
+      else if (state.next < 3) view.banner.textContent = (state.hard ? tr("急流", "Rapids", "急流") : tr("穏流", "Calm", "缓流")) + ' ・ ' + reach.cue + ' ' + gameNumbers(api.lang, (state.next + 1) + '/3');
       else view.banner.textContent = tr("次の景色へ…", "Downstream…", "驶向下一段……");
     }
     if (!state.ending && state.locked && state.next < 3) {

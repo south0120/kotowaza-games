@@ -1,4 +1,4 @@
-import { gameText, gameResult, counted } from '../intl/play-a.js';
+import { gameNumbers, gameText, gameResult, counted } from '../intl/play-a.js';
 
 const duration = 45;
 const lanes = [-1,0,1];
@@ -108,7 +108,8 @@ export function mount(stage,api){
   }
   function text(str,x,y,size,c,align='center'){
     ctx.font='bold '+size+'px ui-monospace, monospace, sans-serif';ctx.textBaseline='middle';
-    ctx.textAlign=align;ctx.fillStyle=c;ctx.fillText(str,Math.round(x),Math.round(y));
+    ctx.direction=api.lang === 'ar' ? 'rtl' : 'ltr';
+    ctx.textAlign=align;ctx.fillStyle=c;ctx.fillText(gameNumbers(api.lang,str),Math.round(x),Math.round(y));
   }
   // z measures the travel time from each street object to the dog's feet.
   const scale=z=>.91/(.91+Math.max(-.51,z));
@@ -295,7 +296,10 @@ export function mount(stage,api){
       api.end(gameResult(api.lang, score,
         `回避 ${dodges}回、衝突 ${hits}回。金のおやつ${treats}個と小判${coins}枚を手に、商店街を走りきった！`,
         `You dodged ${counted(dodges, 'stick')} and hit ${hits}. You found ${counted(treats, 'golden treat')} and ${counted(coins, 'coin')}.`,
-        `跑完商店街！成功躲避${dodges}次，碰撞${hits}次，获得${treats}份金色点心和${coins}枚金币。`));
+        `跑完商店街！成功躲避${dodges}次，碰撞${hits}次，获得${treats}份金色点心和${coins}枚金币。`,
+      `आप ${dodges} बार लकड़ियों से बचे और ${hits} बार टकराए। रास्ते में मिले सुनहरे इनाम: ${treats}। मिले सिक्के: ${coins}।`,
+      `Terminaste la carrera con ${dodges} ${dodges === 1 ? "esquiva" : "esquivas"} y ${hits} ${hits === 1 ? "choque" : "choques"}. Recogiste ${counted(treats, "premio dorado", "premios dorados")} y ${counted(coins, "moneda")}.`,
+      `أنهيت السباق! مرات تفادي العصي: ${dodges}، والاصطدامات: ${hits}. وجدت مكافآت ذهبية عددها ${treats}، وعملات عددها ${coins}.`));
     }else raf=requestAnimationFrame(tick);
   }
   draw();raf=requestAnimationFrame(tick);

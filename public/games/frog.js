@@ -36,6 +36,7 @@ export function mount(stage,api) {
     btn.style.cssText='flex:1;min-width:0;min-height:43px;padding:2px;border:2px solid #233543;border-bottom:4px solid #b29370;background:#f8e5b9;color:#293c48;border-radius:5px;font:bold 16px system-ui;touch-action:manipulation;';
     btn.onclick=()=>answer(j);bar.append(btn);return btn;
   });
+  for(const item of [left,clockText,points,note,...buttons]) item.dir=t.direction;
   screen.append(hud,area,bar);stage.replaceChildren(screen);
   const ctx=canvas.getContext('2d'), keys=Object.keys(sprites), deck=shuffle([...keys]).slice(0,5);
   const maxTime=5;

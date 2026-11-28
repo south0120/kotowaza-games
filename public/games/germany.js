@@ -5,9 +5,12 @@ const roofs = [
   { row: 2, target: [5,3], mirrors: [[1,2,0],[1,0,1],[3,0,1],[3,3,1]], minimum: 3 },
 ];
 const copy = {
-  ja: { roof:'屋根', hint:'鏡をタップして、太陽の光を金の顔へ。', mirror:'鏡', hit:'朝日が届いた！', miss:'雲に隠れた…', points:'点', result:n=>'朝日が届いた屋根 '+n+'/3' },
-  en: { roof:'Roof', hint:'Tap mirrors to send sunlight to the golden face.', mirror:'Mirror', hit:'The sun is shining!', miss:'Clouds rolled in…', points:'pts', result:n=>'Roofs lit up: '+n+'/3' },
-  zh: { roof:'屋顶', hint:'点镜子转动，把晨光引向金色的脸。', mirror:'镜子', hit:'照到了！', miss:'云遮住了太阳…', points:'分', result:n=>'点亮屋顶 '+n+'/3' },
+  ja: {unit:' 秒', roof:'屋根', hint:'鏡をタップして、太陽の光を金の顔へ。', mirror:'鏡', hit:'朝日が届いた！', miss:'雲に隠れた…', points:'点', result:n=>'朝日が届いた屋根 '+n+'/3' },
+  en: {unit:' s', roof:'Roof', hint:'Tap mirrors to send sunlight to the golden face.', mirror:'Mirror', hit:'The sun is shining!', miss:'Clouds rolled in…', points:'pts', result:n=>'Roofs lit up: '+n+'/3' },
+  zh: {unit:' 秒', roof:'屋顶', hint:'点镜子转动，把晨光引向金色的脸。', mirror:'镜子', hit:'照到了！', miss:'云遮住了太阳…', points:'分', result:n=>'点亮屋顶 '+n+'/3' },
+  hi: {unit:' से.', roof:'छत', hint:'आईने घुमाकर धूप सुनहरे चेहरे तक पहुँचाएँ।', mirror:'आईना', hit:'धूप पहुँच गई!', miss:'बादल छा गए…', points:'अंक', result:n=>'धूप से रोशन छतें: '+n+'/3' },
+  es: {unit:' s', roof:'Tejado', hint:'Gira los espejos y lleva la luz a la cara dorada.', mirror:'Espejo', hit:'¡Llegó la luz!', miss:'Las nubes taparon el sol…', points:'pts', result:n=>'Tejados iluminados: '+n+'/3' },
+  ar: {unit:' ث', roof:'السطح', hint:'أدِر المرايا لتصل أشعة الشمس إلى الوجه الذهبي.', mirror:'المرآة', hit:'وصل ضوء الشمس!', miss:'حجبت الغيوم الشمس…', points:'نقطة', result:n=>'عدد الأسطح التي أضاءتها الشمس: '+n+'/3' }
 };
 
 function ray(roof, directions) {
@@ -30,6 +33,7 @@ function element(tag, css, content='') {
 export function mount(stage,api) {
   const lang=Object.hasOwn(copy,api.lang)?api.lang:'ja', text=copy[lang];
   const root=element('div','width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;user-select:none;color:#ffedc9;background:#423449;font:bold 14px system-ui;touch-action:none');
+  root.lang=lang; root.dir='ltr';
   const header=element('div','min-height:34px;padding:5px 10px;display:flex;align-items:center;justify-content:space-between;gap:5px;border-bottom:2px solid #81647a;background:#3d344c;box-sizing:border-box;');
   const round=element('b',''),timer=element('span','color:#ffd395'),points=element('b','');header.append(round,timer,points);
   const field=element('div','position:relative;flex:1;min-height:0;');
@@ -37,11 +41,12 @@ export function mount(stage,api) {
   const controls=element('div','position:absolute;inset:0;');
   field.append(canvas,controls);
   const note=element('output','display:grid;place-items:center;text-align:center;padding:5px 7px;min-height:34px;box-sizing:border-box;font-size:clamp(11px,3.1vw,14px);line-height:1.25;color:#fee5a8;',text.hint);
+  if(lang==='ar') [round,timer,points,note].forEach(item=>{ item.dir='rtl'; });
   note.setAttribute('aria-live','polite');root.append(header,field,note);stage.replaceChildren(root);
   const ctx=canvas.getContext('2d'),controller=new AbortController();
   let level=0, turns=0, score=0, solved=0, remaining=12, transition=0, active=true, last=0, t=0, raf, dirs=[], route;
   let buttons=[];
-  function mark() { points.textContent=score+' '+text.points;timer.textContent=Math.ceil(Math.max(0,remaining))+(lang==='en'?' s':' 秒'); }
+  function mark() { points.textContent=score+' '+text.points;timer.textContent=Math.ceil(Math.max(0,remaining))+text.unit; }
   function bounds() {
     const w=Math.max(1,field.clientWidth),h=Math.max(1,field.clientHeight);
     const cell=Math.min(w/7.12,h/6.4,70);
